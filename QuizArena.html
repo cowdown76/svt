@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Arena</title>
+<style>
+:root{--bg:#eaf0fb;--card:#fff;--tx:#14213d;--mut:#5d6a88;--pri:#2d5bff;--ok:#12975a;--ko:#d93b5b;--bd:#cfd9ef;--gold:#ffc933}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1830;--card:#182444;--tx:#eef2ff;--mut:#9aa8cf;--pri:#6f91ff;--bd:#2c3b66}}
+*{box-sizing:border-box}
+body{margin:0;font-family:ui-rounded,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;justify-content:center;padding:16px}
+main{width:100%;max-width:520px}
+h1{text-align:center;font-size:2rem;margin:10px 0 18px;letter-spacing:-.5px}
+h2{margin:0 0 14px;font-size:1.25rem;line-height:1.35}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px 18px 18px 6px;padding:20px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;display:block;width:100%;margin:8px 0 0;padding:13px 15px;text-align:left;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:12px}
+button:hover:not(:disabled){border-color:var(--pri)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700;text-align:center}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.ko{background:var(--ko);border-color:var(--ko);color:#fff}
+button:disabled{cursor:default}
+input,select,textarea{font:inherit;width:100%;padding:12px;margin-top:6px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+label{display:block;margin-top:12px;font-weight:600}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:.9rem;margin-bottom:8px}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:100%;background:var(--gold)}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cats label{display:flex;align-items:center;gap:8px;margin:0;padding:10px;border:2px solid var(--bd);border-radius:10px;font-weight:500}
+.cats input{width:auto;margin:0}
+.code{font-size:2.4rem;font-weight:800;letter-spacing:6px;text-align:center;padding:14px;border-radius:12px;background:var(--bg);border:2px dashed var(--pri);margin:8px 0}
+.big{font-size:3rem;font-weight:800;text-align:center;color:var(--pri)}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd)}
+.row:first-child b{color:var(--gold)}
+.mut{color:var(--mut);font-size:.9rem}
+.sm{font-size:.9rem;padding:10px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Quiz Arena</h1>
+<div id="app"></div>
+</main>
+<script>
+// Ogni domanda: [testo, risposta corretta, errata, errata, errata]
+const Q={
+Storia:[
+["In che anno cadde il Muro di Berlino?","1989","1961","1991","1979"],
+["Chi fu il primo imperatore romano?","Augusto","Giulio Cesare","Nerone","Traiano"],
+["In che anno iniziò la Prima guerra mondiale?","1914","1918","1905","1939"],
+["Chi guidò la spedizione dei Mille?","Giuseppe Garibaldi","Camillo Cavour","Giuseppe Mazzini","Vittorio Emanuele II"],
+["In che anno Colombo raggiunse l'America?","1492","1453","1519","1500"],
+["Quale civiltà costruì Machu Picchu?","Inca","Maya","Aztechi","Olmechi"],
+["Quale regina d'Egitto fu legata a Cesare e Antonio?","Cleopatra","Nefertiti","Hatshepsut","Ipazia"],
+["In che anno si tenne il referendum Monarchia-Repubblica in Italia?","1946","1948","1861","1922"],
+["Quale re di Francia fu ghigliottinato nel 1793?","Luigi XVI","Luigi XIV","Carlo X","Enrico IV"],
+["Quale battaglia segnò la sconfitta finale di Napoleone nel 1815?","Waterloo","Austerlitz","Trafalgar","Lipsia"]],
+Geografia:[
+["Qual è la capitale dell'Australia?","Canberra","Sydney","Melbourne","Perth"],
+["Qual è il fiume più lungo d'Europa?","Volga","Danubio","Reno","Po"],
+["Qual è il deserto caldo più grande del mondo?","Sahara","Gobi","Kalahari","Atacama"],
+["Qual è l'isola più grande del Mediterraneo?","Sicilia","Sardegna","Cipro","Creta"],
+["Qual è la montagna più alta del mondo?","Everest","K2","Kilimangiaro","Monte Bianco"],
+["Qual è la capitale del Canada?","Ottawa","Toronto","Vancouver","Montréal"],
+["Quale paese ha più abitanti oggi?","India","Cina","Stati Uniti","Indonesia"],
+["Quale stretto separa l'Europa dall'Africa?","Gibilterra","Bosforo","Messina","Dardanelli"],
+["Qual è la capitale della Svizzera?","Berna","Zurigo","Ginevra","Losanna"],
+["Qual è l'oceano più grande?","Pacifico","Atlantico","Indiano","Artico"]],
+Scienze:[
+["Qual è il simbolo chimico dell'oro?","Au","Ag","Fe","Or"],
+["Quale pianeta è il più vicino al Sole?","Mercurio","Venere","Marte","Terra"],
+["Quante ossa ha un adulto?","206","180","250","300"],
+["Qual è il gas più abbondante nell'atmosfera?","Azoto","Ossigeno","Anidride carbonica","Argon"],
+["Qual è la velocità della luce nel vuoto?","300.000 km/s","150.000 km/s","30.000 km/s","3.000.000 km/s"],
+["Chi formulò la teoria della relatività?","Albert Einstein","Isaac Newton","Niels Bohr","Galileo Galilei"],
+["Quale organo pompa il sangue nel corpo?","Cuore","Fegato","Polmone","Rene"],
+["Qual è la formula chimica dell'acqua?","H2O","CO2","O2","NaCl"],
+["Qual è il pianeta più grande del Sistema solare?","Giove","Saturno","Nettuno","Urano"],
+["Quale particella ha carica elettrica negativa?","Elettrone","Protone","Neutrone","Fotone"]],
+Musica:[
+["Chi compose \"Le quattro stagioni\"?","Antonio Vivaldi","Mozart","Bach","Verdi"],
+["Da quale città vengono i Beatles?","Liverpool","Londra","Manchester","Dublino"],
+["Chi è chiamato il \"Re del Pop\"?","Michael Jackson","Elvis Presley","Prince","Freddie Mercury"],
+["Quale strumento suonava Niccolò Paganini?","Violino","Pianoforte","Flauto","Violoncello"],
+["Chi scrisse \"La traviata\"?","Giuseppe Verdi","Giacomo Puccini","Gioachino Rossini","Gaetano Donizetti"],
+["Quale band incise \"Bohemian Rhapsody\"?","Queen","Led Zeppelin","Rolling Stones","Pink Floyd"],
+["Quante corde ha una chitarra classica?","6","4","7","12"],
+["Chi cantò \"Nel blu dipinto di blu\"?","Domenico Modugno","Adriano Celentano","Lucio Battisti","Fabrizio De André"],
+["Quale compositore perse l'udito negli ultimi anni?","Beethoven","Chopin","Haydn","Brahms"],
+["In quale città si tiene il Festival della canzone italiana?","Sanremo","Napoli","Venezia","Viareggio"]],
+Cinema:[
+["Chi diresse \"Il Padrino\"?","Francis Ford Coppola","Martin Scorsese","Steven Spielberg","Stanley Kubrick"],
+["Quale film di James Cameron del 1997 vinse 11 Oscar?","Titanic","Avatar","Terminator 2","Aliens"],
+["Chi diresse \"La vita è bella\"?","Roberto Benigni","Giuseppe Tornatore","Paolo Sorrentino","Nanni Moretti"],
+["Come si chiama il giovane mago creato da J.K. Rowling?","Harry Potter","Merlino","Gandalf","Percy Jackson"],
+["Quale attore interpreta Jack Sparrow?","Johnny Depp","Orlando Bloom","Brad Pitt","Tom Cruise"],
+["Chi diresse \"La grande bellezza\"?","Paolo Sorrentino","Matteo Garrone","Luca Guadagnino","Ferzan Özpetek"],
+["In quale film d'animazione compare Simba?","Il re leone","Bambi","Tarzan","Aladdin"],
+["Chi diresse \"Pulp Fiction\"?","Quentin Tarantino","David Fincher","Ridley Scott","Christopher Nolan"],
+["Chi diresse \"Nuovo Cinema Paradiso\"?","Giuseppe Tornatore","Sergio Leone","Federico Fellini","Vittorio De Sica"],
+["In quale saga compare Darth Vader?","Star Wars","Star Trek","Dune","Matrix"]]
+};
+const C=Object.keys(Q),N=[5,10,15,20],T=15,$=document.getElementById("app");
+const S={name:"",g:null,code:"",qs:[],i:0,score:0,ok:0,tm:null,left:T,lb:[]};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Il codice (6 caratteri) contiene seed, categorie e numero di domande: stesso codice = stesse domande e stesso ordine
+const enc=(s,m,c)=>(s*128+m*4+c).toString(36).toUpperCase().padStart(6,"0");
+function dec(c){c=(c||"").trim().toUpperCase();if(!/^[0-9A-Z]{6}$/.test(c))return null;const n=parseInt(c,36),seed=Math.floor(n/128),mask=Math.floor(n/4)%32;return mask&&seed<1048576?{seed,mask,ci:n%4}:null}
+function build(g){const r=rng(g.seed);const pool=C.flatMap((c,i)=>g.mask>>i&1?Q[c].map(q=>({c,q})):[]);
+return shuf(pool,r).slice(0,N[g.ci]).map(({c,q})=>({c,t:q[0],a:q[1],o:shuf(q.slice(1),r)}))}
+const link=()=>location.origin+location.pathname+"#"+S.code;
+const getName=()=>{const v=(document.getElementById("nm")||{}).value;if(v!==undefined)S.name=v.trim().replace(/[~|]/g,"").slice(0,16)||"Giocatore"};
+
+function home(){clearInterval(S.tm);
+const p=location.hash.slice(1);
+$.innerHTML=`<div class=card><h2>Come ti chiami?</h2><input id=nm maxlength=16 placeholder="Il tuo nome" value="${esc(S.name)}">
+<button class=p id=solo>Gioca da solo</button><button class=p id=crea>Crea una partita di gruppo</button></div>
+<div class=card><h2>Hai un codice partita?</h2><input id=cd maxlength=6 placeholder="Codice di 6 caratteri" value="${esc(p||"")}" style="text-transform:uppercase"><div id=er class=mut></div>
+<button class=p id=join>Entra nella partita</button></div>`;
+solo.onclick=()=>{getName();setup(false)};crea.onclick=()=>{getName();setup(true)};
+join.onclick=()=>{getName();const g=dec(cd.value);if(!g){er.textContent="Codice non valido: controlla di averlo scritto bene.";return}
+S.g=g;S.code=cd.value.trim().toUpperCase();start()}}
+
+function setup(group){
+$.innerHTML=`<div class=card><h2>${group?"Nuova partita di gruppo":"Partita singola"}</h2>
+<label>Argomenti</label><div class=cats>${C.map((c,i)=>`<label><input type=checkbox data-i=${i} checked>${c}</label>`).join("")}</div>
+<label for=nq>Numero di domande</label><select id=nq>${N.map((n,i)=>`<option value=${i} ${i==1?"selected":""}>${n}</option>`).join("")}</select>
+<div id=er class=mut></div><button class=p id=go>${group?"Genera il codice":"Inizia"}</button><button class=sm id=bk>Indietro</button></div>`;
+bk.onclick=home;
+go.onclick=()=>{let m=0;document.querySelectorAll(".cats input").forEach(x=>{if(x.checked)m|=1<<x.dataset.i});
+if(!m){er.textContent="Scegli almeno un argomento.";return}
+S.g={seed:Math.floor(Math.random()*1048576),mask:m,ci:+nq.value};S.code=enc(S.g.seed,m,S.g.ci);
+group?lobby():start()}}
+
+function lobby(){
+$.innerHTML=`<div class=card><h2>Partita pronta</h2><p class=mut>Condividi questo codice o il link: chi lo usa gioca le tue stesse domande, nello stesso ordine.</p>
+<div class=code>${S.code}</div><button class=p id=cp>Copia il link</button><button class=p id=go>Inizia a giocare</button></div>`;
+cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
+go.onclick=start}
+
+function start(){S.qs=build(S.g);S.i=0;S.score=0;S.ok=0;S.lb=[];play()}
+
+function play(){clearInterval(S.tm);const q=S.qs[S.i];S.left=T;S.lock=false;
+$.innerHTML=`<div class=card><div class=meta><span>${q.c}</span><span>Domanda ${S.i+1} di ${S.qs.length} - ${S.score} punti</span></div>
+<div class=bar><i id=bar></i></div><h2>${esc(q.t)}</h2>${q.o.map((o,k)=>`<button data-k=${k}>${esc(o)}</button>`).join("")}</div>`;
+$.querySelectorAll("button").forEach(b=>b.onclick=()=>ans(+b.dataset.k));
+S.tm=setInterval(()=>{S.left-=.1;bar.style.width=Math.max(0,S.left/T*100)+"%";if(S.left<=0)ans(-1)},100)}
+
+function ans(k){if(S.lock)return;S.lock=true;clearInterval(S.tm);const q=S.qs[S.i];
+if(k>=0&&q.o[k]===q.a){S.ok++;S.score+=100+Math.round(S.left/T*50)}
+$.querySelectorAll("button").forEach((b,j)=>{b.disabled=true;if(q.o[j]===q.a)b.classList.add("ok");else if(j===k)b.classList.add("ko")});
+setTimeout(()=>{S.i++;S.i<S.qs.length?play():end()},1300)}
+
+function end(){const mine=[S.name,S.score,S.ok+"/"+S.qs.length].join("~");
+if(!S.lb.includes(mine))S.lb.push(mine);
+const rows=S.lb.map(s=>s.split("~")).filter(a=>a.length==3&&!isNaN(a[1])).sort((a,b)=>b[1]-a[1]);
+$.innerHTML=`<div class=card><h2>Partita finita</h2><div class=big>${S.score}</div>
+<p class=mut style="text-align:center">${S.ok} risposte corrette su ${S.qs.length}</p>
+<button class=p id=again>Rigioca queste domande</button><button class=p id=nw>Nuova partita</button></div>
+<div class=card><h2>Classifica del gruppo</h2>${rows.map(a=>`<div class=row><b>${esc(a[0])}</b><span>${esc(a[1])} punti (${esc(a[2])})</span></div>`).join("")}
+<p class=mut>Per confrontarvi, ognuno copia il proprio codice risultato e lo incolla agli altri.</p>
+<label for=mc>Il tuo codice risultato</label><input id=mc readonly value="${esc(mine)}">
+<label for=oc>Incolla qui il codice di un altro giocatore</label><input id=oc placeholder="Nome~1250~8/10"><button class=p id=add>Aggiungi alla classifica</button></div>`;
+again.onclick=start;nw.onclick=home;mc.onclick=()=>mc.select();
+add.onclick=()=>{const v=oc.value.trim();if(v.split("~").length==3&&!isNaN(v.split("~")[1])&&!S.lb.includes(v))S.lb.push(v);end()}}
+home();
+</script>
+</body>
+</html>
