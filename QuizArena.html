@@ -34,13 +34,16 @@ label{display:block;margin-top:12px;font-weight:600}
 .row:first-child b{color:var(--gold)}
 .mut{color:var(--mut);font-size:.9rem}
 .sm{font-size:.9rem;padding:10px;text-align:center}
+button.sel{border-color:var(--pri);background:var(--bd)}
 </style>
 </head>
 <body>
 <main>
 <h1>Quiz Arena</h1>
+<div id="hd" class="mut" style="text-align:center;margin:-8px 0 14px"></div>
 <div id="app"></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 // Ogni domanda: [testo, risposta corretta, errata, errata, errata]
 const Q={
@@ -100,71 +103,131 @@ Cinema:[
 ["Chi diresse \"Nuovo Cinema Paradiso\"?","Giuseppe Tornatore","Sergio Leone","Federico Fellini","Vittorio De Sica"],
 ["In quale saga compare Darth Vader?","Star Wars","Star Trek","Dune","Matrix"]]
 };
-const C=Object.keys(Q),N=[5,10,15,20],T=15,$=document.getElementById("app");
-const S={name:"",g:null,code:"",qs:[],i:0,score:0,ok:0,tm:null,left:T,lb:[]};
+const SONGS=[["Bohemian Rhapsody","Queen"],["Billie Jean","Michael Jackson"],["Smells Like Teen Spirit","Nirvana"],["Imagine","John Lennon"],["Hey Jude","The Beatles"],["Nel blu dipinto di blu","Domenico Modugno"],["Albachiara","Vasco Rossi"],["Con te partirò","Andrea Bocelli"],["Shape of You","Ed Sheeran"],["Rolling in the Deep","Adele"],["Hotel California","Eagles"],["Wonderwall","Oasis"]];
+const MU="Ascolto musicale",C=[...Object.keys(Q),MU],N=[5,10,15,20],$=document.getElementById("app"),A=new Audio();
+const S={name:"",host:false,solo:false,code:"",peer:null,conn:null,me:null,st:null,tts:true,key:"",ai:-1,ak:-1,sk:-1,tm:null,mt:null,pt:null};
+let G=null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function shuf(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-// Il codice (6 caratteri) contiene seed, categorie e numero di domande: stesso codice = stesse domande e stesso ordine
-const enc=(s,m,c)=>(s*128+m*4+c).toString(36).toUpperCase().padStart(6,"0");
-function dec(c){c=(c||"").trim().toUpperCase();if(!/^[0-9A-Z]{6}$/.test(c))return null;const n=parseInt(c,36),seed=Math.floor(n/128),mask=Math.floor(n/4)%32;return mask&&seed<1048576?{seed,mask,ci:n%4}:null}
-function build(g){const r=rng(g.seed);const pool=C.flatMap((c,i)=>g.mask>>i&1?Q[c].map(q=>({c,q})):[]);
-return shuf(pool,r).slice(0,N[g.ci]).map(({c,q})=>({c,t:q[0],a:q[1],o:shuf(q.slice(1),r)}))}
+const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16);
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const me=()=>S.host?"host":S.me;
 const link=()=>location.origin+location.pathname+"#"+S.code;
-const getName=()=>{const v=(document.getElementById("nm")||{}).value;if(v!==undefined)S.name=v.trim().replace(/[~|]/g,"").slice(0,16)||"Giocatore"};
+const rank=s=>s.pl.slice().sort((a,b)=>b.s-a.s);
+const row=(p,j,g)=>`<div class=row><span>${j+1}. ${esc(p.n)}${p.id===me()?" (tu)":""}${p.gone?" (uscito)":""}</span><span>${g?`+${p.g} `:""}<b>${p.s}</b></span></div>`;
+function speak(t){if(!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";speechSynthesis.speak(u)}
+function play(u){clearTimeout(S.pt);A.src=u;A.play().then(()=>{S.pt=setTimeout(()=>A.pause(),10000)}).catch(()=>{})}
+async function prev(s){try{const r=await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=1&country=IT&term="+encodeURIComponent(s[0]+" "+s[1]),{signal:AbortSignal.timeout(5000)});const j=await r.json();return(j.results[0]||{}).previewUrl||null}catch(e){return null}}
 
-function home(){clearInterval(S.tm);
-const p=location.hash.slice(1);
-$.innerHTML=`<div class=card><h2>Come ti chiami?</h2><input id=nm maxlength=16 placeholder="Il tuo nome" value="${esc(S.name)}">
-<button class=p id=solo>Gioca da solo</button><button class=p id=crea>Crea una partita di gruppo</button></div>
-<div class=card><h2>Hai un codice partita?</h2><input id=cd maxlength=6 placeholder="Codice di 6 caratteri" value="${esc(p||"")}" style="text-transform:uppercase"><div id=er class=mut></div>
-<button class=p id=join>Entra nella partita</button></div>`;
-solo.onclick=()=>{getName();setup(false)};crea.onclick=()=>{getName();setup(true)};
-join.onclick=()=>{getName();const g=dec(cd.value);if(!g){er.textContent="Codice non valido: controlla di averlo scritto bene.";return}
-S.g=g;S.code=cd.value.trim().toUpperCase();start()}}
+function reset(){clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
+function err(m){reset();$.innerHTML=`<div class=card><h2>${esc(m)}</h2><button class=p id=bk>Torna all'inizio</button></div>`;bk.onclick=home}
 
+// Nome: richiesto a ogni sessione, modificabile in qualsiasi momento
+function hd(edit){const h=document.getElementById("hd");if(!S.name){h.innerHTML="";return}
+h.innerHTML=edit?`<input id=nn maxlength=16 value="${esc(S.name)}" style="width:150px"> <button class=sm id=sv style="display:inline;width:auto">Salva</button>`:`Giochi come <b>${esc(S.name)}</b> <button class=sm id=cn style="display:inline;width:auto">Cambia nome</button>`;
+if(edit){nn.focus();sv.onclick=()=>{const n=cname(nn.value);if(n)rename(n);hd()}}else cn.onclick=()=>hd(true)}
+function rename(n){S.name=n;if(S.host&&G){G.players.host.n=uniq(n,"host");S.solo?show(pub()):bc()}else if(S.conn&&S.conn.open)S.conn.send({t:"name",n})}
+function uniq(n,id){let m=n,k=2;while(Object.entries(G.players).some(([i,p])=>i!==id&&p.n===m))m=n+" "+k++;return m}
+
+// ---- Host: guida la partita e tiene punteggi e domande ----
+function openHost(solo,cfg,tries=0){S.host=true;S.solo=solo;G={cfg,ph:"lobby",i:0,qs:[],players:{host:{n:cname(S.name),s:0,ok:0,a:-2,g:0}},cn:{},err:""};
+if(solo){S.code="";return begin()}
+S.code=Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+const p=S.peer=new Peer("quizarena-"+S.code.toLowerCase());
+p.on("open",()=>show(pub()));
+p.on("connection",onConn);
+p.on("error",e=>{if(e.type==="unavailable-id"&&tries<5){p.destroy();openHost(false,cfg,tries+1)}else err("Non riesco a creare la partita ("+e.type+"). Controlla la connessione.")})}
+function onConn(c){
+c.on("data",m=>{
+if(m.t==="hi"){if(G.ph!=="lobby"){c.send({t:"err",m:"La partita è già iniziata."});setTimeout(()=>c.close(),300);return}
+G.cn[c.peer]=c;G.players[c.peer]={n:uniq(cname(m.n)||"Giocatore",c.peer),s:0,ok:0,a:-2,g:0};bc()}
+else if(!G.players[c.peer])return;
+else if(m.t==="name"){const n=cname(m.n);if(n){G.players[c.peer].n=uniq(n,c.peer);bc()}}
+else if(m.t==="ans")answer(c.peer,m.k);
+else if(m.t==="seen"){G.players[c.peer].seen=1;bc()}});
+c.on("close",()=>{const p=G.players[c.peer];delete G.cn[c.peer];if(!p)return;if(G.ph==="lobby")delete G.players[c.peer];else{p.gone=1;if(G.ph==="q"&&chk())return}bc()})}
+function pub(){const q=G.qs[G.i],sc=G.ph==="score";
+return{t:"state",ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,
+q:q&&(G.ph==="q"||sc)?{c:q.c,t:q.t,o:q.o,m:q.m,T:q.T,a:sc?q.ai:undefined}:null,
+pl:Object.entries(G.players).map(([id,p])=>({id,n:p.n,s:p.s,an:p.a!==-2,k:sc?p.a:undefined,g:p.g,seen:!!p.seen,gone:!!p.gone}))}}
+function bc(){const s=pub();Object.values(G.cn).forEach(c=>c.open&&c.send(s));show(s)}
+async function begin(){if(G.ph!=="lobby")return;G.ph="prep";G.err="";bc();
+const{mask,ci}=G.cfg,pool=shuf(C.flatMap((c,i)=>mask>>i&1?(c===MU?SONGS.map(s=>({c,s})):Q[c].map(q=>({c,q}))):[])),out=[];
+for(const it of pool){if(out.length>=N[ci])break;
+if(it.s){const u=await prev(it.s);if(!u)continue;const nm=x=>x[0]+" - "+x[1],o=shuf([it.s,...shuf(SONGS.filter(x=>x!==it.s)).slice(0,3)].map(nm));out.push({c:it.c,t:"Quale brano stai ascoltando?",m:u,o,ai:o.indexOf(nm(it.s))})}
+else{const o=shuf(it.q.slice(1));out.push({c:it.c,t:it.q[0],o,ai:o.indexOf(it.q[1])})}}
+if(!out.length){G.ph="lobby";G.err="Non riesco a caricare le domande: controlla la connessione.";S.solo?err(G.err):bc();return}
+G.qs=out;G.i=0;startQ()}
+function startQ(){const q=G.qs[G.i];q.T=q.m?25:20;G.ph="q";Object.values(G.players).forEach(p=>{p.a=-2;p.g=0;p.seen=0});G.t0=Date.now();clearTimeout(G.to);G.to=setTimeout(endQ,q.T*1000+400);bc()}
+function answer(id,k){const p=G.players[id],q=G.qs[G.i];if(G.ph!=="q"||!p||p.a!==-2||!(k>=0&&k<4))return;
+p.a=k;if(k===q.ai){p.g=100+Math.round(Math.max(0,q.T-(Date.now()-G.t0)/1000)/q.T*50);p.s+=p.g}
+if(!chk())bc()}
+function chk(){if(Object.values(G.players).every(p=>p.gone||p.a!==-2)){endQ();return true}return false}
+function endQ(){clearTimeout(G.to);if(G.ph!=="q")return;Object.values(G.players).forEach(p=>{if(p.a===-2)p.a=-1});G.players.host.seen=1;G.ph="score";bc()}
+function next(){if(G.ph!=="score")return;if(G.i+1<G.qs.length){G.i++;startQ()}else{G.ph="end";bc()}}
+
+// ---- Giocatore: si collega all'host e mostra lo stato ricevuto ----
+function join(code){S.host=false;S.code=code;const p=S.peer=new Peer();
+p.on("open",id=>{S.me=id;const c=S.conn=p.connect("quizarena-"+code.toLowerCase(),{serialization:"json"});
+c.on("open",()=>c.send({t:"hi",n:S.name}));
+c.on("data",m=>{if(m.t==="state")show(m);else if(m.t==="err")err(m.m)});
+c.on("close",()=>{if(S.conn===c)err("Connessione con la partita interrotta.")})});
+p.on("error",e=>err(e.type==="peer-unavailable"?"Partita non trovata: controlla il codice.":"Errore di connessione ("+e.type+")."))}
+
+// ---- Schermate ----
+function show(s){S.st=s;const k=s.ph+":"+s.i;
+if(s.ph==="q"&&S.key===k){upd(s);return}
+S.key=k;clearInterval(S.tm);clearTimeout(S.mt);
+if(s.ph==="lobby")lobby(s);
+else if(s.ph==="prep")$.innerHTML=`<div class=card><h2>Preparo le domande...</h2><p class=mut>Sto caricando le anteprime musicali.</p></div>`;
+else if(s.ph==="q")ques(s);else if(s.ph==="score")score(s);else fin(s)}
+function upd(s){const e=document.getElementById("st");if(!e)return;const l=s.pl.filter(p=>!p.gone),a=l.filter(p=>p.an).length;
+e.textContent=S.ai===s.i?`Risposta inviata. Aspettiamo gli altri (${a} su ${l.length}).`:`${a} su ${l.length} hanno risposto.`}
+function lobby(s){
+$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
+<h2 style="margin-top:16px">Giocatori (${s.pl.length})</h2>${s.pl.map((p,j)=>row({...p,s:""},j)).join("").replace(/<b><\/b>/g,"")}
+${S.host?`<button class=p id=go>Inizia la partita</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita la avvii.</p>`}${s.err?`<p>${esc(s.err)}</p>`:""}</div>`;
+cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
+if(S.host)go.onclick=begin}
+function ques(s){const q=s.q;S.ai=-1;const t0=Date.now();
+$.innerHTML=`<div class=card><div class=meta><span>${esc(q.c)}</span><span>Domanda ${s.i+1} di ${s.n}</span></div><div class=bar><i id=bar></i></div><h2>${esc(q.t)}</h2>
+${q.m?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:""}${q.o.map((o,k)=>`<button data-k=${k}>${"ABCD"[k]}. ${esc(o)}</button>`).join("")}<p class=mut id=st></p></div>`;
+upd(s);
+$.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{if(S.ai===s.i)return;S.ai=s.i;S.ak=+b.dataset.k;
+$.querySelectorAll("button[data-k]").forEach((x,j)=>{x.disabled=true;if(j===S.ak)x.classList.add("sel")});
+S.host?answer("host",S.ak):S.conn.send({t:"ans",k:S.ak});upd(S.st)});
+S.tm=setInterval(()=>{const l=q.T-(Date.now()-t0)/1000;bar.style.width=Math.max(0,l/q.T*100)+"%";if(l<=0){clearInterval(S.tm);$.querySelectorAll("button[data-k]").forEach(x=>x.disabled=true)}},100);
+if(q.m){pl.onclick=()=>play(q.m);S.mt=setTimeout(()=>play(q.m),1500)}
+if(S.host&&S.tts)speak(q.m?q.t:q.t+". "+q.o.map((o,k)=>"Risposta "+"ABCD"[k]+": "+o).join(". "))}
+function score(s){A.pause();if("speechSynthesis"in window)speechSynthesis.cancel();
+const q=s.q,m=s.pl.find(p=>p.id===me())||{},l=s.pl.filter(p=>!p.gone),last=s.i+1>=s.n;
+if(!S.host&&S.sk!==s.i){S.sk=s.i;S.conn.send({t:"seen"})}
+$.innerHTML=`<div class=card><div class=meta><span>Domanda ${s.i+1} di ${s.n}</span></div>
+<h2>${m.k===q.a?"Esatto! +"+m.g+" punti":m.k===-1?"Tempo scaduto":"Risposta sbagliata"}</h2>
+<p>Risposta corretta: <b>${"ABCD"[q.a]}. ${esc(q.o[q.a])}</b></p>
+<h2 style="margin-top:16px">Punteggi</h2>${rank(s).map((p,j)=>row(p,j,1)).join("")}
+${S.host?`<p class=mut>${l.filter(p=>p.seen).length} su ${l.length} hanno visto i punteggi.</p><button class=p id=nx>${last?"Vedi la classifica finale":"Prossima domanda"}</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita vada avanti.</p>`}</div>`;
+if(S.host)nx.onclick=next}
+function fin(s){A.pause();const r=rank(s);
+$.innerHTML=`<div class=card><h2>Classifica finale</h2><p class=mut>Vince ${esc(r[0].n)} con ${r[0].s} punti.</p>${r.map((p,j)=>row(p,j)).join("")}<button class=p id=nw>Nuova partita</button></div>`;
+nw.onclick=home}
 function setup(group){
-$.innerHTML=`<div class=card><h2>${group?"Nuova partita di gruppo":"Partita singola"}</h2>
-<label>Argomenti</label><div class=cats>${C.map((c,i)=>`<label><input type=checkbox data-i=${i} checked>${c}</label>`).join("")}</div>
+$.innerHTML=`<div class=card><h2>${group?"Nuova partita di gruppo":"Partita singola"}</h2><label>Argomenti</label><div class=cats>${C.map((c,i)=>`<label><input type=checkbox data-i=${i} checked>${c}</label>`).join("")}</div>
 <label for=nq>Numero di domande</label><select id=nq>${N.map((n,i)=>`<option value=${i} ${i==1?"selected":""}>${n}</option>`).join("")}</select>
-<div id=er class=mut></div><button class=p id=go>${group?"Genera il codice":"Inizia"}</button><button class=sm id=bk>Indietro</button></div>`;
+<label style="font-weight:500"><input type=checkbox id=tt checked style="width:auto"> Leggi le domande ad alta voce</label>
+<p class=mut>L'ascolto musicale usa le anteprime di Apple Music e richiede internet.</p><div id=er class=mut></div>
+<button class=p id=go>${group?"Crea la partita":"Inizia"}</button><button class=sm id=bk>Indietro</button></div>`;
 bk.onclick=home;
 go.onclick=()=>{let m=0;document.querySelectorAll(".cats input").forEach(x=>{if(x.checked)m|=1<<x.dataset.i});
 if(!m){er.textContent="Scegli almeno un argomento.";return}
-S.g={seed:Math.floor(Math.random()*1048576),mask:m,ci:+nq.value};S.code=enc(S.g.seed,m,S.g.ci);
-group?lobby():start()}}
-
-function lobby(){
-$.innerHTML=`<div class=card><h2>Partita pronta</h2><p class=mut>Condividi questo codice o il link: chi lo usa gioca le tue stesse domande, nello stesso ordine.</p>
-<div class=code>${S.code}</div><button class=p id=cp>Copia il link</button><button class=p id=go>Inizia a giocare</button></div>`;
-cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
-go.onclick=start}
-
-function start(){S.qs=build(S.g);S.i=0;S.score=0;S.ok=0;S.lb=[];play()}
-
-function play(){clearInterval(S.tm);const q=S.qs[S.i];S.left=T;S.lock=false;
-$.innerHTML=`<div class=card><div class=meta><span>${q.c}</span><span>Domanda ${S.i+1} di ${S.qs.length} - ${S.score} punti</span></div>
-<div class=bar><i id=bar></i></div><h2>${esc(q.t)}</h2>${q.o.map((o,k)=>`<button data-k=${k}>${esc(o)}</button>`).join("")}</div>`;
-$.querySelectorAll("button").forEach(b=>b.onclick=()=>ans(+b.dataset.k));
-S.tm=setInterval(()=>{S.left-=.1;bar.style.width=Math.max(0,S.left/T*100)+"%";if(S.left<=0)ans(-1)},100)}
-
-function ans(k){if(S.lock)return;S.lock=true;clearInterval(S.tm);const q=S.qs[S.i];
-if(k>=0&&q.o[k]===q.a){S.ok++;S.score+=100+Math.round(S.left/T*50)}
-$.querySelectorAll("button").forEach((b,j)=>{b.disabled=true;if(q.o[j]===q.a)b.classList.add("ok");else if(j===k)b.classList.add("ko")});
-setTimeout(()=>{S.i++;S.i<S.qs.length?play():end()},1300)}
-
-function end(){const mine=[S.name,S.score,S.ok+"/"+S.qs.length].join("~");
-if(!S.lb.includes(mine))S.lb.push(mine);
-const rows=S.lb.map(s=>s.split("~")).filter(a=>a.length==3&&!isNaN(a[1])).sort((a,b)=>b[1]-a[1]);
-$.innerHTML=`<div class=card><h2>Partita finita</h2><div class=big>${S.score}</div>
-<p class=mut style="text-align:center">${S.ok} risposte corrette su ${S.qs.length}</p>
-<button class=p id=again>Rigioca queste domande</button><button class=p id=nw>Nuova partita</button></div>
-<div class=card><h2>Classifica del gruppo</h2>${rows.map(a=>`<div class=row><b>${esc(a[0])}</b><span>${esc(a[1])} punti (${esc(a[2])})</span></div>`).join("")}
-<p class=mut>Per confrontarvi, ognuno copia il proprio codice risultato e lo incolla agli altri.</p>
-<label for=mc>Il tuo codice risultato</label><input id=mc readonly value="${esc(mine)}">
-<label for=oc>Incolla qui il codice di un altro giocatore</label><input id=oc placeholder="Nome~1250~8/10"><button class=p id=add>Aggiungi alla classifica</button></div>`;
-again.onclick=start;nw.onclick=home;mc.onclick=()=>mc.select();
-add.onclick=()=>{const v=oc.value.trim();if(v.split("~").length==3&&!isNaN(v.split("~")[1])&&!S.lb.includes(v))S.lb.push(v);end()}}
+const ci=+nq.value;S.tts=tt.checked;$.innerHTML=`<div class=card><h2>Creo la partita...</h2></div>`;openHost(!group,{mask:m,ci})}}
+function home(){reset();hd();const p=location.hash.slice(1).toUpperCase().slice(0,5);
+$.innerHTML=`<div class=card><h2>Come ti chiami?</h2><input id=nm maxlength=16 placeholder="Il tuo nome" value="${esc(S.name)}"><div id=er class=mut></div></div>
+<div class=card><button class=p id=solo>Gioca da solo</button><button class=p id=crea>Crea una partita di gruppo</button></div>
+<div class=card><h2>Hai un codice partita?</h2><input id=cd maxlength=5 placeholder="Codice di 5 caratteri" value="${esc(p)}" style="text-transform:uppercase"><button class=p id=jn>Entra nella partita</button></div>`;
+const need=()=>{const n=cname(nm.value);if(!n){er.textContent="Scrivi il tuo nome per continuare.";nm.focus();return false}S.name=n;hd();return true};
+solo.onclick=()=>need()&&setup(false);crea.onclick=()=>need()&&setup(true);
+jn.onclick=()=>{if(!need())return;const c=cd.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){er.textContent="Il codice ha 5 caratteri.";return}
+$.innerHTML=`<div class=card><h2>Mi collego alla partita...</h2></div>`;join(c)}}
 home();
 </script>
 </body>
