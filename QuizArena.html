@@ -42,7 +42,7 @@ button.sel{border-color:var(--pri);background:var(--bd)}
 <h1>Quiz Arena</h1>
 <div id="hd" class="mut" style="text-align:center;margin:-8px 0 14px"></div>
 <div id="app"></div>
-<p class="mut" style="text-align:center;font-size:.75rem">Versione 5</p>
+<p class="mut" id="ver" style="text-align:center;font-size:.75rem"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -106,7 +106,7 @@ Cinema:[
 };
 const SONGS=[["Bohemian Rhapsody","Queen"],["Billie Jean","Michael Jackson"],["Smells Like Teen Spirit","Nirvana"],["Imagine","John Lennon"],["Hey Jude","The Beatles"],["Nel blu dipinto di blu","Domenico Modugno"],["Albachiara","Vasco Rossi"],["Con te partirò","Andrea Bocelli"],["Shape of You","Ed Sheeran"],["Rolling in the Deep","Adele"],["Hotel California","Eagles"],["Wonderwall","Oasis"]];
 const MU="Ascolto musicale",C=[...Object.keys(Q),MU],N=[5,10,15,20],$=document.getElementById("app"),A=new Audio();
-const S={name:"",host:false,solo:false,code:"",peer:null,conn:null,me:null,st:null,tts:true,key:"",ai:-1,ak:-1,sk:-1,tm:null,mt:null,pt:null,es:[],sn:{}};
+const S={name:"",host:false,solo:false,code:"",peer:null,conn:null,me:null,st:null,tts:true,key:"",ai:-1,ak:-1,sk:-1,tm:null,mt:null,pt:null,es:[],sn:{},sv:0};
 let G=null;
 // Facoltativo: URL del tuo Firebase Realtime Database (vedi istruzioni). Se lo imposti, la partita di gruppo usa quello al posto di PeerJS ed è più affidabile tra reti diverse.
 const FB="https://quiz-arena-8b117-default-rtdb.europe-west1.firebasedatabase.app";
@@ -114,6 +114,7 @@ const fbu=p=>FB.replace(/\/$/,"")+"/quizarena/"+S.code+"/"+p+".json";
 const send=m=>FB?fetch(fbu("in"),{method:"POST",body:JSON.stringify({id:S.me,m:JSON.stringify(m)})}).catch(()=>{}):S.conn.send(m);
 function fbSub(p,f){const e=new EventSource(fbu(p));S.es.push(e);e.addEventListener("put",ev=>{try{f(JSON.parse(ev.data))}catch(x){}})}
 function fbPush(x){S.fq=(S.fq||Promise.resolve()).then(()=>fetch(fbu("s"),{method:"PUT",body:JSON.stringify(JSON.stringify(x))})).catch(()=>{})}
+function inbox(it){for(const[k,v]of Object.entries(it)){if(!v||!v.m||S.sn[k])continue;S.sn[k]=1;fetch(fbu("in/"+k),{method:"DELETE"}).catch(()=>{});try{onMsg(v.id,JSON.parse(v.m))}catch(x){}}}
 function live(){if(!G)return;let ch=0;for(const[id,p]of Object.entries(G.players))if(id!=="host"&&!p.gone&&Date.now()-p.ls>15000){if(G.ph==="lobby")delete G.players[id];else p.gone=1;ch=1}if(ch&&!(G.ph==="q"&&chk()))bc()}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16);
@@ -126,7 +127,7 @@ function speak(t){if(!("speechSynthesis"in window))return;speechSynthesis.cancel
 function play(u){clearTimeout(S.pt);A.src=u;A.play().then(()=>{S.pt=setTimeout(()=>A.pause(),10000)}).catch(()=>{})}
 async function prev(s){try{const r=await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=1&country=IT&term="+encodeURIComponent(s[0]+" "+s[1]),{signal:AbortSignal.timeout(5000)});const j=await r.json();return(j.results[0]||{}).previewUrl||null}catch(e){return null}}
 
-function reset(){if(FB&&S.host&&!S.solo&&S.code)fetch(FB.replace(/\/$/,"")+"/quizarena/"+S.code+".json",{method:"DELETE",keepalive:true}).catch(()=>{});S.es.forEach(e=>e.close());S.es=[];S.sn={};clearInterval(S.hb);clearInterval(S.hc);clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);clearInterval(S.lt);S.lt=0;S.lc=0;clearTimeout(S.jt);if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
+function reset(){if(FB&&S.host&&!S.solo&&S.code)fetch(FB.replace(/\/$/,"")+"/quizarena/"+S.code+".json",{method:"DELETE",keepalive:true}).catch(()=>{});S.es.forEach(e=>e.close());S.es=[];S.sn={};clearInterval(S.hb);clearInterval(S.hc);clearInterval(S.hp);clearInterval(S.gp);S.sv=0;clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);clearInterval(S.lt);S.lt=0;S.lc=0;clearTimeout(S.jt);if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
 function err(m){reset();$.innerHTML=`<div class=card><h2>${esc(m)}</h2><button class=p id=bk>Torna all'inizio</button></div>`;bk.onclick=home}
 
 // Nome: richiesto a ogni sessione, modificabile in qualsiasi momento
@@ -140,7 +141,8 @@ function uniq(n,id){let m=n,k=2;while(Object.entries(G.players).some(([i,p])=>i!
 function openHost(solo,cfg,tries=0){S.host=true;S.solo=solo;G={cfg,ph:"lobby",i:0,qs:[],players:{host:{n:cname(S.name),s:0,ok:0,a:-2,g:0}},cn:{},err:""};
 if(solo){S.code="";return begin()}
 S.code=Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
-if(FB){fbSub("in",d=>{const it=d.path==="/"?(d.data||{}):{[d.path.slice(1)]:d.data};for(const[k,v]of Object.entries(it)){if(!v||!v.m||S.sn[k])continue;S.sn[k]=1;try{onMsg(v.id,JSON.parse(v.m))}catch(x){}}});
+if(FB){fbSub("in",d=>inbox(d.path==="/"?(d.data||{}):{[d.path.slice(1)]:d.data}));
+S.hp=setInterval(()=>fetch(fbu("in")).then(r=>r.json()).then(o=>o&&inbox(o)).catch(()=>{}),2000);
 S.hc=setInterval(live,5000);
 fetch(fbu("s"),{method:"PUT",body:JSON.stringify(JSON.stringify(pub()))}).then(r=>{if(!r.ok)throw 0;bc()}).catch(()=>err("Non riesco a raggiungere il database Firebase. Controlla l'URL e le regole di lettura e scrittura."));return}
 const p=S.peer=new Peer("quizarena-"+S.code.toLowerCase());
@@ -159,7 +161,7 @@ else if(m.t==="seen"){p.seen=1;bc()}}
 function onConn(c){c.on("data",m=>onMsg(c.peer,m,c));
 c.on("close",()=>{const p=G.players[c.peer];delete G.cn[c.peer];if(!p)return;if(G.ph==="lobby")delete G.players[c.peer];else{p.gone=1;if(G.ph==="q"&&chk())return}bc()})}
 function pub(){const q=G.qs[G.i],sc=G.ph==="score";
-return{t:"state",ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,cd:G.cd,
+return{t:"state",v:G.v=(G.v||0)+1,ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,cd:G.cd,
 q:q&&(G.ph==="q"||sc)?{c:q.c,t:q.t,o:q.o,m:q.m,T:q.T,a:sc?q.ai:undefined}:null,
 pl:Object.entries(G.players).map(([id,p])=>({id,n:p.n,s:p.s,an:p.a!==-2,k:sc?p.a:undefined,g:p.g,seen:!!p.seen,gone:!!p.gone}))}}
 function bc(){const s=pub();if(FB&&!S.solo)fbPush(s);else Object.values(G.cn).forEach(c=>c.open&&c.send(s));show(s)}
@@ -187,8 +189,11 @@ function next(){if(G.ph!=="score")return;if(G.i+1<G.qs.length){G.i++;startQ()}el
 // ---- Giocatore: si collega all'host e mostra lo stato ricevuto ----
 function join(code){S.host=false;S.code=code;
 if(FB){S.me="u"+Math.random().toString(36).slice(2,9);
-fbSub("s",d=>{if(typeof d.data==="string"){const s=JSON.parse(d.data);if(!S.st&&s.ph!=="lobby"&&!s.pl.some(p=>p.id===S.me)){err("La partita è già iniziata.");return}show(s)}else if(d.data===null){if(!S.st)err("Partita non trovata: controlla il codice.");else if(S.st.ph!=="end")err("La partita è stata chiusa da chi l'ha creata.")}});
-const hi=()=>send({t:"hi",n:S.name});hi();S.hb=setInterval(()=>S.st&&S.st.pl.some(p=>p.id===S.me)?send({t:"ping"}):hi(),3000);
+const fbs=v=>{if(typeof v==="string"){const s=JSON.parse(v);if(s.v<=S.sv)return;if(!S.st&&s.ph!=="lobby"&&!s.pl.some(p=>p.id===S.me)){err("La partita è già iniziata.");return}S.sv=s.v;show(s)}else if(v===null){if(!S.st)err("Partita non trovata: controlla il codice.");else if(S.st.ph!=="end")err("La partita è stata chiusa da chi l'ha creata.")}};
+fbSub("s",d=>fbs(d.data));
+S.gp=setInterval(()=>fetch(fbu("s")).then(r=>r.json()).then(fbs).catch(()=>{}),2000);
+const hi=()=>send({t:"hi",n:S.name});hi();let n=0;
+S.hb=setInterval(()=>{if(!(S.st&&S.st.pl.some(p=>p.id===S.me)))hi();else if(++n%3===0)send({t:"ping"})},2000);
 S.jt=setTimeout(()=>{if(!S.st)err("Nessuna risposta dalla partita. Controlla il codice e riprova.")},15000);return}
 const p=S.peer=new Peer();
 p.on("open",id=>{S.me=id;const c=S.conn=p.connect("quizarena-"+code.toLowerCase(),{serialization:"json"});
@@ -211,11 +216,11 @@ $.innerHTML=`<div class=card style="text-align:center"><h2>La partita sta per in
 function upd(s){const e=document.getElementById("st");if(!e)return;const l=s.pl.filter(p=>!p.gone),a=l.filter(p=>p.an).length;
 e.textContent=S.ai===s.i?`Risposta inviata. Aspettiamo gli altri (${a} su ${l.length}).`:`${a} su ${l.length} hanno risposto.`}
 function lobby(s){
-$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita. L'elenco dei giocatori si aggiorna ogni 3 secondi.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
+$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita. L'elenco dei giocatori si aggiorna ogni 2 secondi.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
 <h2 style="margin-top:16px">Giocatori (${s.pl.length})</h2>${s.pl.map((p,j)=>row({...p,s:""},j)).join("").replace(/<b><\/b>/g,"")}
 ${S.host?`<button class=p id=go>Inizia la partita</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita la avvii.</p>`}${s.err?`<p>${esc(s.err)}</p>`:""}</div>`;
 cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
-if(S.host){go.onclick=begin;if(!S.lt)S.lt=setInterval(()=>{if(G&&G.ph==="lobby")bc();else{clearInterval(S.lt);S.lt=0}},3000)}}
+if(S.host){go.onclick=begin;if(!S.lt)S.lt=setInterval(()=>{if(G&&G.ph==="lobby")bc();else{clearInterval(S.lt);S.lt=0}},2000)}}
 function ques(s){const q=s.q;S.ai=-1;const t0=Date.now();
 $.innerHTML=`<div class=card><div class=meta><span>${esc(q.c)}</span><span>Domanda ${s.i+1} di ${s.n}</span></div><div class=bar><i id=bar></i></div><h2>${esc(q.t)}</h2>
 ${q.m?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:""}${q.o.map((o,k)=>`<button data-k=${k}>${"ABCD"[k]}. ${esc(o)}</button>`).join("")}<p class=mut id=st></p></div>`;
@@ -256,6 +261,7 @@ const need=()=>{const n=cname(nm.value);if(!n){er.textContent="Scrivi il tuo nom
 solo.onclick=()=>need()&&setup(false);crea.onclick=()=>need()&&setup(true);
 jn.onclick=()=>{if(!need())return;const c=cd.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){er.textContent="Il codice ha 5 caratteri.";return}
 $.innerHTML=`<div class=card><h2>Mi collego alla partita...</h2></div>`;join(c)}}
+document.getElementById("ver").textContent="Versione 6 - collegamento: "+(FB?"Firebase":"PeerJS");
 home();
 </script>
 </body>
