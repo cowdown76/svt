@@ -118,7 +118,7 @@ function speak(t){if(!("speechSynthesis"in window))return;speechSynthesis.cancel
 function play(u){clearTimeout(S.pt);A.src=u;A.play().then(()=>{S.pt=setTimeout(()=>A.pause(),10000)}).catch(()=>{})}
 async function prev(s){try{const r=await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=1&country=IT&term="+encodeURIComponent(s[0]+" "+s[1]),{signal:AbortSignal.timeout(5000)});const j=await r.json();return(j.results[0]||{}).previewUrl||null}catch(e){return null}}
 
-function reset(){clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
+function reset(){clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);clearInterval(S.lt);S.lt=0;S.lc=0;if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
 function err(m){reset();$.innerHTML=`<div class=card><h2>${esc(m)}</h2><button class=p id=bk>Torna all'inizio</button></div>`;bk.onclick=home}
 
 // Nome: richiesto a ogni sessione, modificabile in qualsiasi momento
@@ -146,15 +146,21 @@ else if(m.t==="ans")answer(c.peer,m.k);
 else if(m.t==="seen"){G.players[c.peer].seen=1;bc()}});
 c.on("close",()=>{const p=G.players[c.peer];delete G.cn[c.peer];if(!p)return;if(G.ph==="lobby")delete G.players[c.peer];else{p.gone=1;if(G.ph==="q"&&chk())return}bc()})}
 function pub(){const q=G.qs[G.i],sc=G.ph==="score";
-return{t:"state",ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,
+return{t:"state",ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,cd:G.cd,
 q:q&&(G.ph==="q"||sc)?{c:q.c,t:q.t,o:q.o,m:q.m,T:q.T,a:sc?q.ai:undefined}:null,
 pl:Object.entries(G.players).map(([id,p])=>({id,n:p.n,s:p.s,an:p.a!==-2,k:sc?p.a:undefined,g:p.g,seen:!!p.seen,gone:!!p.gone}))}}
 function bc(){const s=pub();Object.values(G.cn).forEach(c=>c.open&&c.send(s));show(s)}
-async function begin(){if(G.ph!=="lobby")return;G.ph="prep";G.err="";bc();
-const{mask,ci}=G.cfg,pool=shuf(C.flatMap((c,i)=>mask>>i&1?(c===MU?SONGS.map(s=>({c,s})):Q[c].map(q=>({c,q}))):[])),out=[];
+const AC=window.AudioContext||window.webkitAudioContext;let ctx;
+function ac(){if(!ctx&&AC)ctx=new AC();if(ctx&&ctx.resume)ctx.resume();return ctx}
+function beep(hi){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.frequency.value=hi?1175:880;g.gain.value=.2;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+(hi?.4:.15))}
+async function load(){const{mask,ci}=G.cfg,pool=shuf(C.flatMap((c,i)=>mask>>i&1?(c===MU?SONGS.map(s=>({c,s})):Q[c].map(q=>({c,q}))):[])),out=[];
 for(const it of pool){if(out.length>=N[ci])break;
 if(it.s){const u=await prev(it.s);if(!u)continue;const nm=x=>x[0]+" - "+x[1],o=shuf([it.s,...shuf(SONGS.filter(x=>x!==it.s)).slice(0,3)].map(nm));out.push({c:it.c,t:"Quale brano stai ascoltando?",m:u,o,ai:o.indexOf(nm(it.s))})}
 else{const o=shuf(it.q.slice(1));out.push({c:it.c,t:it.q[0],o,ai:o.indexOf(it.q[1])})}}
+return out}
+async function begin(){if(G.ph!=="lobby")return;G.err="";clearInterval(S.lt);S.lt=0;const ld=load();
+if(!S.solo)for(let n=5;n>0;n--){G.ph="count";G.cd=n;bc();await new Promise(r=>setTimeout(r,1000))}
+G.ph="prep";bc();const out=await ld;
 if(!out.length){G.ph="lobby";G.err="Non riesco a caricare le domande: controlla la connessione.";S.solo?err(G.err):bc();return}
 G.qs=out;G.i=0;startQ()}
 function startQ(){const q=G.qs[G.i];q.T=q.m?25:20;G.ph="q";Object.values(G.players).forEach(p=>{p.a=-2;p.g=0;p.seen=0});G.t0=Date.now();clearTimeout(G.to);G.to=setTimeout(endQ,q.T*1000+400);bc()}
@@ -179,15 +185,18 @@ if(s.ph==="q"&&S.key===k){upd(s);return}
 S.key=k;clearInterval(S.tm);clearTimeout(S.mt);
 if(s.ph==="lobby")lobby(s);
 else if(s.ph==="prep")$.innerHTML=`<div class=card><h2>Preparo le domande...</h2><p class=mut>Sto caricando le anteprime musicali.</p></div>`;
+else if(s.ph==="count")cnt(s);
 else if(s.ph==="q")ques(s);else if(s.ph==="score")score(s);else fin(s)}
+function cnt(s){if(S.lc!==s.cd){S.lc=s.cd;beep(s.cd===1)}
+$.innerHTML=`<div class=card style="text-align:center"><h2>La partita sta per iniziare</h2><div class=big style="font-size:6rem">${s.cd}</div><p class=mut>${s.pl.length} giocatori in partita</p></div>`}
 function upd(s){const e=document.getElementById("st");if(!e)return;const l=s.pl.filter(p=>!p.gone),a=l.filter(p=>p.an).length;
 e.textContent=S.ai===s.i?`Risposta inviata. Aspettiamo gli altri (${a} su ${l.length}).`:`${a} su ${l.length} hanno risposto.`}
 function lobby(s){
-$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
+$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita. L'elenco dei giocatori si aggiorna ogni 3 secondi.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
 <h2 style="margin-top:16px">Giocatori (${s.pl.length})</h2>${s.pl.map((p,j)=>row({...p,s:""},j)).join("").replace(/<b><\/b>/g,"")}
 ${S.host?`<button class=p id=go>Inizia la partita</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita la avvii.</p>`}${s.err?`<p>${esc(s.err)}</p>`:""}</div>`;
 cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
-if(S.host)go.onclick=begin}
+if(S.host){go.onclick=begin;if(!S.lt)S.lt=setInterval(()=>{if(G&&G.ph==="lobby")bc();else{clearInterval(S.lt);S.lt=0}},3000)}}
 function ques(s){const q=s.q;S.ai=-1;const t0=Date.now();
 $.innerHTML=`<div class=card><div class=meta><span>${esc(q.c)}</span><span>Domanda ${s.i+1} di ${s.n}</span></div><div class=bar><i id=bar></i></div><h2>${esc(q.t)}</h2>
 ${q.m?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:""}${q.o.map((o,k)=>`<button data-k=${k}>${"ABCD"[k]}. ${esc(o)}</button>`).join("")}<p class=mut id=st></p></div>`;
@@ -224,7 +233,7 @@ function home(){reset();hd();const p=location.hash.slice(1).toUpperCase().slice(
 $.innerHTML=`<div class=card><h2>Come ti chiami?</h2><input id=nm maxlength=16 placeholder="Il tuo nome" value="${esc(S.name)}"><div id=er class=mut></div></div>
 <div class=card><button class=p id=solo>Gioca da solo</button><button class=p id=crea>Crea una partita di gruppo</button></div>
 <div class=card><h2>Hai un codice partita?</h2><input id=cd maxlength=5 placeholder="Codice di 5 caratteri" value="${esc(p)}" style="text-transform:uppercase"><button class=p id=jn>Entra nella partita</button></div>`;
-const need=()=>{const n=cname(nm.value);if(!n){er.textContent="Scrivi il tuo nome per continuare.";nm.focus();return false}S.name=n;hd();return true};
+const need=()=>{const n=cname(nm.value);if(!n){er.textContent="Scrivi il tuo nome per continuare.";nm.focus();return false}S.name=n;hd();ac();return true};
 solo.onclick=()=>need()&&setup(false);crea.onclick=()=>need()&&setup(true);
 jn.onclick=()=>{if(!need())return;const c=cd.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){er.textContent="Il codice ha 5 caratteri.";return}
 $.innerHTML=`<div class=card><h2>Mi collego alla partita...</h2></div>`;join(c)}}
