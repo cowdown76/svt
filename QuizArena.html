@@ -67,6 +67,8 @@ label{display:block;margin-top:14px;font-weight:700}
 #cf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 #cf i{position:absolute;top:-24px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#wn{background:#ffe066;color:#3b2a00;border-radius:12px;padding:8px 12px;margin:0 0 12px;text-align:center}#wn:empty{display:none}
+.tvm main{max-width:960px}.tvm h2{font-size:2rem}.tvm button[data-k]{font-size:1.6rem}.tvm .row{font-size:1.4rem}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -74,10 +76,10 @@ label{display:block;margin-top:14px;font-weight:700}
 <main>
 <h1>Quiz Arena</h1>
 <div id="hd" class="mut" style="text-align:center;margin:-8px 0 14px"></div>
+<div id="wn" role="alert"></div>
 <div id="app"></div>
 <p class="mut" id="ver" style="text-align:center;font-size:.75rem"></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 // Ogni domanda: [testo, risposta corretta, errata, errata, errata]
 const Q={
@@ -148,7 +150,7 @@ Q.Storia.push(
 ["In che anno fu proclamato il Regno d'Italia?","1861","1848","1870","1815"],
 ["Quale faraone è famoso per la tomba scoperta nel 1922?","Tutankhamon","Ramses II","Cheope","Akhenaton"],
 ["Chi fu l'ultimo re d'Italia?","Umberto II","Vittorio Emanuele III","Umberto I","Carlo Alberto"],
-["Che cos'era la Magna Carta del 1215?","Un documento che limitò i poteri del re d'Inghilterra","Un trattato di pace con la Francia","Un codice di leggi romano","La dichiarazione d'indipendenza americana"],
+["Che cos'era la Magna Carta del 1215?","Un documento che limitò il potere del re","Un trattato di pace con la Francia","Un codice di leggi romano","La dichiarazione d'indipendenza americana"],
 ["Quale popolo costruì il Colosseo?","Romani","Greci","Etruschi","Egizi"],
 ["In che anno scoppiò la Rivoluzione francese?","1789","1776","1815","1799"]);
 Q.Geografia.push(
@@ -157,7 +159,7 @@ Q.Geografia.push(
 ["Qual è il paese più esteso del mondo?","Russia","Canada","Cina","Stati Uniti"],
 ["Qual è la capitale della Turchia?","Ankara","Istanbul","Smirne","Antalya"],
 ["Quale fiume attraversa Parigi?","Senna","Loira","Rodano","Garonna"],
-["Qual è la montagna più alta d'Italia?","Monte Bianco","Monte Rosa","Gran Paradiso","Cervino"],
+["Qual è la montagna più alta delle Alpi?","Monte Bianco","Monte Rosa","Gran Paradiso","Cervino"],
 ["Di quale stato africano Nairobi è la capitale?","Kenya","Tanzania","Uganda","Etiopia"],
 ["Quale mare bagna la costa orientale italiana?","Adriatico","Tirreno","Ionio","Ligure"],
 ["Qual è la capitale della Norvegia?","Oslo","Stoccolma","Copenaghen","Helsinki"],
@@ -206,13 +208,12 @@ Q.Cinema.push(
 Q.Animali=[
 ["Qual è l'animale terrestre più veloce?","Ghepardo","Leone","Antilope","Cavallo"],
 ["Quanti cuori ha un polpo?","3","1","2","4"],
-["Quale mammifero depone le uova?","Ornitorinco","Delfino","Pipistrello","Canguro"],
+["Quale mammifero con il becco a papera depone le uova?","Ornitorinco","Delfino","Pipistrello","Canguro"],
 ["Qual è il più grande animale vivente?","Balenottera azzurra","Elefante africano","Squalo balena","Orca"],
 ["Di che cosa si nutrono quasi esclusivamente i koala?","Foglie di eucalipto","Bambù","Frutta","Insetti"],
 ["Quale uccello che non vola vive in Antartide?","Pinguino","Albatro","Gabbiano","Struzzo"],
 ["Come si chiama il maschio dell'ape?","Fuco","Regina","Operaia","Calabrone"],
 ["Quante zampe ha un ragno?","8","6","10","12"],
-["Quale animale può dormire in piedi?","Cavallo","Cane","Gatto","Maiale"],
 ["Quale animale salta ed è simbolo dell'Australia?","Canguro","Koala","Wombat","Emù"],
 ["Di che cosa si nutre soprattutto il panda gigante?","Bambù","Eucalipto","Carne","Miele"],
 ["Qual è l'unico mammifero capace di volare davvero?","Pipistrello","Scoiattolo volante","Lemure","Pangolino"],
@@ -226,7 +227,7 @@ Q.Cucina=[
 ["Quali sono gli ingredienti caratteristici della pizza Margherita?","Pomodoro, mozzarella e basilico","Prosciutto e funghi","Acciughe e olive","Gorgonzola e noci"],
 ["Da quale regione proviene il pesto alla genovese?","Liguria","Toscana","Piemonte","Sardegna"],
 ["Quale formaggio è alla base del tiramisù?","Mascarpone","Ricotta","Mozzarella","Gorgonzola"],
-["Che cosa significa pasta \"al dente\"?","Cotta ma ancora consistente","Molto morbida","Cotta in forno","Servita fredda"],
+["Che cosa significa pasta \"al dente\"?","Cotta ma ancora soda","Molto morbida","Cotta in forno","Servita fredda"],
 ["Con quale cereale si prepara il risotto?","Riso","Orzo","Farro","Mais"],
 ["Qual è la spezia più costosa al mondo?","Zafferano","Pepe nero","Cannella","Paprika"],
 ["Da quale paese proviene il sushi?","Giappone","Cina","Corea","Thailandia"],
@@ -284,7 +285,7 @@ Q.Tecnologia=[
 ["Che cosa significa la sigla \"www\"?","World Wide Web","Wide Web Window","World Web Wireless","Web World Wide"],
 ["Quale azienda produce l'iPhone?","Apple","Samsung","Google","Sony"],
 ["In che anno fu lanciato il primo iPhone?","2007","2005","2010","2003"],
-["Che cosa significa la sigla \"CPU\"?","Central Processing Unit (unità di elaborazione centrale)","Computer Personal Unit","Central Power Utility","Control Program Update"],
+["Che cosa significa la sigla \"CPU\"?","Central Processing Unit","Computer Personal Unit","Central Power Utility","Control Program Update"],
 ["Quale linguaggio dà struttura alle pagine web?","HTML","Python","SQL","C++"],
 ["Quale sistema operativo ha come logo un robottino verde?","Android","iOS","Windows","Linux"],
 ["Chi decifrò il codice Enigma ed è considerato un padre dell'informatica?","Alan Turing","Charles Babbage","John von Neumann","Tim Berners-Lee"],
@@ -293,7 +294,7 @@ Q.Tecnologia=[
 ["Quanti bit ci sono in un byte?","8","4","16","10"],
 ["Chi ha inventato il World Wide Web?","Tim Berners-Lee","Bill Gates","Vint Cerf","Steve Wozniak"],
 ["Quale azienda produce la console PlayStation?","Sony","Nintendo","Microsoft","Sega"],
-["A che cosa serve il GPS?","A individuare la posizione tramite satelliti","A trasmettere video","A collegarsi a Internet","A misurare la temperatura"],
+["A che cosa serve il GPS?","A localizzare la propria posizione","A trasmettere video","A collegarsi a Internet","A misurare la temperatura"],
 ["Quale pianeta esplorano i rover Curiosity e Perseverance?","Marte","Venere","Giove","Mercurio"],
 ["Che cosa significa la sigla \"AI\"?","Intelligenza artificiale","Interfaccia avanzata","Internet aperto","Input automatico"],
 ["Con quale sistema numerico lavorano i computer?","Binario","Decimale","Romano","Ternario"],
@@ -331,7 +332,6 @@ Q.Storia.push(
 ["In che anno ci fu l'attacco a Pearl Harbor?","1941","1939","1944","1937"],
 ["Quale regina inglese regnò per 63 anni nell'Ottocento?","Vittoria","Elisabetta I","Elisabetta II","Maria Stuarda"],
 ["In quale città fu firmata la Dichiarazione d'indipendenza americana del 1776?","Filadelfia","Boston","Washington","New York"],
-["Chi fu il primo Presidente della Repubblica Italiana eletto dal Parlamento?","Luigi Einaudi","Enrico De Nicola","Giovanni Gronchi","Sandro Pertini"],
 ["Quale popolo inventò la scrittura cuneiforme?","Sumeri","Egizi","Fenici","Greci"],
 ["Quale generale romano conquistò la Gallia?","Giulio Cesare","Pompeo","Scipione l'Africano","Gaio Mario"],
 ["In che anno fu eletto il primo presidente afroamericano degli Stati Uniti?","2008","2000","2012","1996"],
@@ -390,7 +390,7 @@ Q.Musica.push(
 ["Quale gruppo era guidato da Mick Jagger?","Rolling Stones","The Who","The Kinks","Led Zeppelin"],
 ["Chi era il cantante dei Police?","Sting","Bono","Phil Collins","Peter Gabriel"],
 ["Quale strumento suonava Jimi Hendrix?","Chitarra elettrica","Basso","Batteria","Pianoforte"],
-["Qual è il vero nome d'arte di Stefani Germanotta?","Lady Gaga","Katy Perry","Lorde","Pink"],
+["Con quale nome d'arte è nota Stefani Germanotta?","Lady Gaga","Katy Perry","Lorde","Pink"],
 ["Quale artista pubblicò l'album \"Thriller\"?","Michael Jackson","Prince","Lionel Richie","Stevie Wonder"],
 ["Come si chiama il celebre festival musicale nel deserto californiano?","Coachella","Glastonbury","Woodstock","Lollapalooza"],
 ["Chi compose l'opera \"Aida\"?","Giuseppe Verdi","Gioachino Rossini","Gaetano Donizetti","Vincenzo Bellini"],
@@ -402,7 +402,7 @@ Q.Musica.push(
 ["Quale gruppo ha scritto \"Smoke on the Water\"?","Deep Purple","Black Sabbath","Led Zeppelin","Uriah Heep"],
 ["Chi cantò \"Azzurro\" negli anni Sessanta?","Adriano Celentano","Gianni Morandi","Mina","Bobby Solo"],
 ["Quale soprano è soprannominata \"la Divina\"?","Maria Callas","Renata Tebaldi","Montserrat Caballé","Mirella Freni"],
-["Quale cantante è nota come \"la Regina del pop\" per le hit degli anni Ottanta?","Madonna","Cher","Janet Jackson","Cyndi Lauper"]);
+["Chi cantava \"Like a Prayer\"?","Madonna","Cher","Janet Jackson","Cyndi Lauper"]);
 Q.Cinema.push(
 ["Chi interpreta Neo in \"Matrix\"?","Keanu Reeves","Brad Pitt","Will Smith","Tom Cruise"],
 ["Chi diresse \"Jurassic Park\"?","Steven Spielberg","George Lucas","James Cameron","Ron Howard"],
@@ -455,7 +455,7 @@ Q.Cucina.push(
 ["Quale bevanda si ottiene dalla fermentazione dell'uva?","Vino","Birra","Sidro","Sakè"],
 ["Da quale città proviene il panettone?","Milano","Torino","Roma","Verona"],
 ["Quale frutto secco si usa nel pesto genovese?","Pinoli","Noci","Mandorle","Nocciole"],
-["Che cos'è il soffritto?","Cipolla, sedano e carota rosolati nell'olio","Carne alla griglia","Pesce fritto","Verdure lessate"],
+["Che cos'è il soffritto?","Un trito di verdure rosolato","Carne alla griglia","Pesce fritto","Verdure lessate"],
 ["Con quale cereale si prepara la polenta?","Mais","Grano","Orzo","Riso"],
 ["Quale erba aromatica è la base del pesto?","Basilico","Prezzemolo","Rosmarino","Salvia"],
 ["Quale formaggio stagionato si grattugia sulla pasta?","Parmigiano Reggiano","Gorgonzola","Mozzarella","Ricotta"],
@@ -572,30 +572,34 @@ return d}
 const MU="Ascolto musicale",C=[...Object.keys(Q),MU],N=[5,10,15,20],$=document.getElementById("app"),A=new Audio();
 const S={name:"",host:false,solo:false,code:"",peer:null,conn:null,me:null,st:null,tts:true,key:"",ai:-1,ak:-1,sk:-1,tm:null,mt:null,pt:null,es:[],sn:{},sv:0};
 let G=null;
+const lp=f=>{if(window.Peer)return f();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";s.integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";s.crossOrigin="anonymous";s.onload=f;s.onerror=()=>err("Non riesco a caricare il servizio di collegamento.");document.head.appendChild(s)};
+const savedName=()=>{try{return localStorage.getItem("qa_name")||""}catch(e){return""}};
+async function wl(){if(S.wk||!navigator.wakeLock)return;try{S.wk=await navigator.wakeLock.request("screen");S.wk.addEventListener("release",()=>{S.wk=null})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(S.host||S.st))wl()});
 // Facoltativo: URL del tuo Firebase Realtime Database (vedi istruzioni). Se lo imposti, la partita di gruppo usa quello al posto di PeerJS ed è più affidabile tra reti diverse.
 const FB="https://quiz-arena-8b117-default-rtdb.europe-west1.firebasedatabase.app";
 const fbu=p=>FB.replace(/\/$/,"")+"/quizarena/"+S.code+"/"+p+".json";
 const send=m=>{m.ver=VER;return FB?fetch(fbu("in"),{method:"POST",body:JSON.stringify({id:S.me,m:JSON.stringify(m)})}).catch(()=>{}):S.conn.send(m)};
 function fbSub(p,f){const e=new EventSource(fbu(p));S.es.push(e);e.addEventListener("put",ev=>{try{f(JSON.parse(ev.data))}catch(x){}})}
-function fbPush(x){S.fq=(S.fq||Promise.resolve()).then(()=>fetch(fbu("s"),{method:"PUT",body:JSON.stringify(JSON.stringify(x))})).catch(()=>{})}
+function fbPush(x){S.fx=x;if(S.fp)return;S.fp=1;const go=()=>{const y=S.fx;S.fx=null;fetch(fbu("s"),{method:"PUT",body:JSON.stringify(JSON.stringify(y))}).catch(()=>{}).then(()=>{if(S.fx)go();else S.fp=0})};go()}
 function inbox(it){for(const[k,v]of Object.entries(it)){if(!v||!v.m||S.sn[k])continue;S.sn[k]=1;fetch(fbu("in/"+k),{method:"DELETE"}).catch(()=>{});try{onMsg(v.id,JSON.parse(v.m))}catch(x){}}}
-function live(){if(!G)return;let ch=0;for(const[id,p]of Object.entries(G.players))if(id!=="host"&&!p.gone&&Date.now()-p.ls>15000){if(G.ph==="lobby")delete G.players[id];else p.gone=1;ch=1}if(ch&&!(G.ph==="q"&&chk()))bc()}
+function live(){if(!G)return;if(FB&&!S.solo)fetch(fbu("hb"),{method:"PUT",body:String(Date.now())}).catch(()=>{});let ch=0;for(const[id,p]of Object.entries(G.players))if(id!=="host"&&!p.gone&&Date.now()-p.ls>30000){if(G.ph==="lobby")delete G.players[id];else p.gone=1;ch=1}if(ch&&!(G.ph==="q"&&chk()))bc()}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16);
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const me=()=>S.host?"host":S.me;
 const snd=()=>S.host||S.sg;
-const VER=14;
+const VER=15;
 function vchk(s){const e=document.getElementById("ver"),bad=!!(s&&s.ph&&(s.ver!==VER||s.pl.some(p=>p.ver!==VER)));
 e.textContent="Versione "+VER+" - collegamento: "+(FB?"Firebase":"PeerJS")+(bad?" - ATTENZIONE: nella partita ci sono dispositivi con una versione diversa dell'app. Ricarica la pagina (Ctrl+Maiusc+R) su tutti i dispositivi.":"");e.style.color=bad?"#ffe066":""}
 const link=()=>location.origin+location.pathname+"#"+S.code;
-const rank=s=>s.pl.slice().sort((a,b)=>b.s-a.s);
+const rank=s=>{const r=s.pl.slice().sort((a,b)=>b.s-a.s);r.forEach((p,i)=>{p.pos=i&&r[i-1].s===p.s?r[i-1].pos:i});return r};
 const IC={"Storia":"🏛️","Geografia":"🌍","Scienze":"🔬","Musica":"🎵","Cinema":"🎬","Animali":"🐾","Cucina":"🍝","Sport":"⚽","Arte e letteratura":"🎨","Tecnologia":"💻","Curiosità":"💡","Ascolto musicale":"🎧"};
 const ic=c=>IC[c]||"❓";
 const av=n=>`<i class=av style="background:hsl(${[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360} 65% 46%)">${esc((n[0]||"?").toUpperCase())}</i>`;
 function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const d=document.createElement("div");d.id="cf";const cl=["#ff4d6d","#ffd23f","#3bceac","#4cc9f0","#b388ff","#ff9f1c"];
 for(let i=0;i<90;i++){const e=document.createElement("i");e.style.cssText=`left:${Math.random()*100}%;background:${cl[i%6]};animation-duration:${2.4+Math.random()*2.2}s;animation-delay:${Math.random()*1.2}s`;d.appendChild(e)}document.body.appendChild(d);setTimeout(()=>d.remove(),6500)}
-const row=(p,j,g)=>`<div class="row r${j<3?j+1:0}${p.id===me()?" me":""}"><span>${["🥇","🥈","🥉"][j]||(j+1)+"."}${av(p.n)}${esc(p.n)}${p.id===me()?" (tu)":""}${p.gone?" (uscito)":""}</span><span>${g&&p.g?`+${p.g} `:""}<b>${p.s}</b></span></div>`;
+const row=(p,j,g)=>{const k=p.pos==null?j:p.pos,md=p.s>0&&k<3;return`<div class="row r${md?k+1:0}${p.id===me()?" me":""}"><span>${md?["🥇","🥈","🥉"][k]:(k+1)+"."}${av(p.n)}${esc(p.n)}${p.id===me()?" (tu)":""}${p.gone?" (uscito)":""}</span><span>${g&&p.g?`+${p.g} `:""}<b>${p.s}</b></span></div>`};
 function speak(t){if(!("speechSynthesis"in window))return;S.sy=true;clearTimeout(S.sf2);S.sf2=setTimeout(()=>{S.sy=false},30000);
 setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";const v=speechSynthesis.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;u.onend=u.onerror=()=>{S.sy=false};speechSynthesis.resume();speechSynthesis.speak(u)},300)}
 function warm(){ac();if("speechSynthesis"in window){speechSynthesis.getVoices();const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
@@ -619,88 +623,98 @@ function celebrate(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.17,.3,"square",
 function play(u){clearTimeout(S.pt);A.src=u;A.play().then(()=>{S.pt=setTimeout(()=>A.pause(),10000)}).catch(()=>{})}
 async function prev(s){try{const r=await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=1&country=IT&term="+encodeURIComponent(s[0]+" "+s[1]),{signal:AbortSignal.timeout(5000)});const j=await r.json();return(j.results[0]||{}).previewUrl||null}catch(e){return null}}
 
-function reset(){if(FB&&S.host&&!S.solo&&S.code)fetch(FB.replace(/\/$/,"")+"/quizarena/"+S.code+".json",{method:"DELETE",keepalive:true}).catch(()=>{});S.es.forEach(e=>e.close());S.es=[];S.sn={};clearInterval(S.hb);clearInterval(S.hc);clearInterval(S.hp);clearInterval(S.gp);S.sv=0;clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);clearInterval(S.lt);S.lt=0;S.lc=0;clearTimeout(S.jt);if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;S.mt=0;S.sy=false;S.sp=-1;S.sf=0;clearInterval(S.bt);A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
+function reset(){clearInterval(S.hw);S.fx=null;S.fp=0;S.off=null;S.tv=false;document.body.classList.remove('tvm');if(S.wk){S.wk.release().catch(()=>{});S.wk=null}{const w=document.getElementById('wn');if(w)w.textContent=''}if(G)clearTimeout(G.at);if(FB&&S.host&&!S.solo&&S.code)fetch(FB.replace(/\/$/,"")+"/quizarena/"+S.code+".json",{method:"DELETE",keepalive:true}).catch(()=>{});S.es.forEach(e=>e.close());S.es=[];S.sn={};clearInterval(S.hb);clearInterval(S.hc);clearInterval(S.hp);clearInterval(S.gp);S.sv=0;clearInterval(S.tm);clearTimeout(S.mt);clearTimeout(S.pt);clearInterval(S.lt);S.lt=0;S.lc=0;clearTimeout(S.jt);if(G)clearTimeout(G.to);if(S.peer)S.peer.destroy();S.peer=S.conn=S.st=null;G=null;S.key="";S.host=S.solo=false;S.mt=0;S.sy=false;S.sp=-1;S.sf=0;clearInterval(S.bt);A.pause();if("speechSynthesis"in window)speechSynthesis.cancel()}
+addEventListener("pagehide",e=>{if(!e.persisted&&FB&&S.host&&!S.solo&&S.code)fetch(FB.replace(/\/$/,"")+"/quizarena/"+S.code+".json",{method:"DELETE",keepalive:true}).catch(()=>{})});
 function err(m){reset();$.innerHTML=`<div class=card><h2>${esc(m)}</h2><button class=p id=bk>Torna all'inizio</button></div>`;bk.onclick=home}
 
 // Nome: richiesto a ogni sessione, modificabile in qualsiasi momento
 function hd(edit){const h=document.getElementById("hd");if(!S.name){h.innerHTML="";return}
 h.innerHTML=edit?`<input id=nn maxlength=16 value="${esc(S.name)}" style="width:150px"> <button class=sm id=sv style="display:inline;width:auto">Salva</button>`:`Giochi come <b>${esc(S.name)}</b> <button class=sm id=cn style="display:inline;width:auto">Cambia nome</button>`;
 if(edit){nn.focus();sv.onclick=()=>{const n=cname(nn.value);if(n)rename(n);hd()}}else cn.onclick=()=>hd(true)}
-function rename(n){S.name=n;if(S.host&&G){G.players.host.n=uniq(n,"host");S.solo?show(pub()):bc()}else if(FB&&S.me||S.conn&&S.conn.open)send({t:"name",n})}
+function rename(n){S.name=n;try{localStorage.setItem("qa_name",n)}catch(e){}if(S.host&&G){G.players.host.n=uniq(n,"host");S.solo?show(pub()):bc()}else if(FB&&S.me||S.conn&&S.conn.open)send({t:"name",n})}
 function uniq(n,id){let m=n,k=2;while(Object.entries(G.players).some(([i,p])=>i!==id&&p.n===m))m=n+" "+k++;return m}
 
 // ---- Host: guida la partita e tiene punteggi e domande ----
 function openHost(solo,cfg,tries=0){S.host=true;S.solo=solo;G={cfg,ph:"lobby",i:0,qs:[],players:{host:{n:cname(S.name),s:0,ok:0,a:-2,g:0,ver:VER}},cn:{},err:""};
 if(solo){S.code="";return begin()}
 S.code=Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
-if(FB){fbSub("in",d=>inbox(d.path==="/"?(d.data||{}):{[d.path.slice(1)]:d.data}));
-S.hp=setInterval(()=>fetch(fbu("in")).then(r=>r.json()).then(o=>o&&inbox(o)).catch(()=>{}),2000);
+if(FB){const cd=S.code;fetch(fbu("s")).then(r=>{if(!r.ok)throw 0;return r.json()}).then(v=>{if(S.code!==cd||!G)return;if(v!==null){if(tries<5)return openHost(false,cfg,tries+1);throw 0}
+fbSub("in",d=>inbox(d.path==="/"?(d.data||{}):{[d.path.slice(1)]:d.data}));let k=0;
+S.hp=setInterval(()=>{if(S.es[0]&&S.es[0].readyState===1&&++k%5)return;fetch(fbu("in")).then(r=>r.json()).then(o=>o&&inbox(o)).catch(()=>{})},2000);
 S.hc=setInterval(live,5000);
-fetch(fbu("s"),{method:"PUT",body:JSON.stringify(JSON.stringify(pub()))}).then(r=>{if(!r.ok)throw 0;bc()}).catch(()=>err("Non riesco a raggiungere il database Firebase. Controlla l'URL e le regole di lettura e scrittura."));return}
-const p=S.peer=new Peer("quizarena-"+S.code.toLowerCase());
+return fetch(fbu("s"),{method:"PUT",body:JSON.stringify(JSON.stringify(pub()))}).then(r=>{if(!r.ok)throw 0;live();bc()})}).catch(()=>err("Non riesco a raggiungere il database Firebase. Controlla l'URL e le regole di lettura e scrittura."));return}
+return lp(()=>pk());function pk(){const p=S.peer=new Peer("quizarena-"+S.code.toLowerCase());
 p.on("open",()=>show(pub()));
 p.on("connection",onConn);S.jt=setTimeout(()=>{if(!S.st)err("Il servizio di collegamento non risponde. Controlla la connessione e che la pagina non sia aperta in un'anteprima che blocca i collegamenti esterni (usa il file sul tuo sito).")},12000);
-p.on("error",e=>{if(e.type==="unavailable-id"&&tries<5){p.destroy();openHost(false,cfg,tries+1)}else err("Non riesco a creare la partita ("+e.type+"). Controlla la connessione.")})}
+p.on("error",e=>{if(e.type==="unavailable-id"&&tries<5){p.destroy();openHost(false,cfg,tries+1)}else err("Non riesco a creare la partita ("+e.type+"). Controlla la connessione.")})}}
 function onMsg(id,m,c){const p=G.players[id];
 if(p){p.ls=Date.now();p.ver=m.ver;if(p.gone&&FB){p.gone=0;bc()}}
 if(m.t==="hi"){if(p)return;
 if(G.ph!=="lobby"){if(c){c.send({t:"err",m:"La partita è già iniziata."});setTimeout(()=>c.close(),300)}return}
-if(c)G.cn[id]=c;G.players[id]={n:uniq(cname(m.n)||"Giocatore",id),s:0,ok:0,a:-2,g:0,ls:Date.now(),ver:m.ver};bc()}
+if(c)G.cn[id]=c;G.players[id]={n:uniq(cname(m.n)||"Giocatore",id),s:0,ok:0,a:-2,g:0,st:0,ls:Date.now(),ver:m.ver};bc()}
 else if(!p)return;
 else if(m.t==="name"){const n=cname(m.n);if(n){p.n=uniq(n,id);bc()}}
-else if(m.t==="ans")answer(id,m.k);
+else if(m.t==="ans")answer(id,m.k,m.at);
 else if(m.t==="seen"){p.seen=1;bc()}}
 function onConn(c){c.on("data",m=>onMsg(c.peer,m,c));
 c.on("close",()=>{const p=G.players[c.peer];delete G.cn[c.peer];if(!p)return;if(G.ph==="lobby")delete G.players[c.peer];else{p.gone=1;if(G.ph==="q"&&chk())return}bc()})}
 function pub(){const q=G.qs[G.i],sc=G.ph==="score";
-return{t:"state",ver:VER,v:G.v=(G.v||0)+1,sg:!!(G.cfg&&G.cfg.sg),ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,cd:G.cd,
+return{t:"state",ver:VER,v:G.v=(G.v||0)+1,sg:!!(G.cfg&&G.cfg.sg),ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,cd:G.cd,dl:G.dl,hn:Date.now(),
 q:q&&(G.ph==="q"||sc)?{c:q.c,t:q.t,o:q.o,m:q.m,T:q.T,a:sc?q.ai:undefined}:null,
-pl:Object.entries(G.players).map(([id,p])=>({id,n:p.n,s:p.s,an:p.a!==-2,k:sc?p.a:undefined,g:p.g,ver:p.ver,seen:!!p.seen,gone:!!p.gone}))}}
+pl:Object.entries(G.players).map(([id,p])=>({id,n:p.n,s:p.s,an:p.a!==-2,k:sc?p.a:undefined,g:p.g,st:p.st||0,ver:p.ver,seen:!!p.seen,gone:!!p.gone}))}}
 function bc(){const s=pub();if(FB&&!S.solo)fbPush(s);else Object.values(G.cn).forEach(c=>c.open&&c.send(s));show(s)}
 const AC=window.AudioContext||window.webkitAudioContext;let ctx;
 function ac(){if(!ctx&&AC)ctx=new AC();if(ctx&&ctx.resume)ctx.resume();return ctx}
 function beep(hi){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.frequency.value=hi?1175:880;g.gain.value=.2;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+(hi?.4:.15))}
-const key=x=>x.q?x.q[0]:x.s[0]+x.s[1];
+const hs=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+const key=x=>hs(x.q?x.q[0]:x.s[0]+"|"+x.s[1]);
 const seenList=()=>{try{return JSON.parse(localStorage.getItem("qa_seen")||"[]")}catch(e){return[]}};
 const unseen=a=>{const v=new Set(seenList());return[...a.filter(x=>!v.has(key(x))),...a.filter(x=>v.has(key(x)))]};
-async function load(){const{mask,ci}=G.cfg,pool=unseen(shuf(C.flatMap((c,i)=>mask>>i&1?(c===MU?M.filter(x=>x[3]).map(s=>({c,s})):Q[c].map(q=>({c,q}))):[]))),out=[];
-for(const it of pool){if(out.length>=N[ci])break;
-if(it.s){const u=await prev(it.s);if(!u)continue;const o=shuf([it.s,...dist(it.s)].map(sname));out.push({c:it.c,t:"Quale brano stai ascoltando?",m:u,o,ai:o.indexOf(sname(it.s)),k:key(it)})}
-else{const o=shuf(it.q.slice(1));out.push({c:it.c,t:it.q[0],o,ai:o.indexOf(it.q[1]),k:key(it)})}}
-try{localStorage.setItem("qa_seen",JSON.stringify([...seenList(),...out.map(o=>o.k)].slice(-450)))}catch(e){}
+async function load(){const{mask,ci}=G.cfg,need=N[ci],pool=unseen(shuf(C.flatMap((c,i)=>mask>>i&1?(c===MU?M.filter(x=>x[3]).map(s=>({c,s})):Q[c].map(q=>({c,q}))):[]))),out=[];let i=0;
+while(out.length<need&&i<pool.length){const b=pool.slice(i,i+Math.min(8,need-out.length));i+=b.length;
+const r=await Promise.all(b.map(async it=>{if(it.s){const u=await prev(it.s);if(!u)return null;const o=shuf([it.s,...dist(it.s)].map(sname));return{c:it.c,t:"Quale brano stai ascoltando?",m:u,o,ai:o.indexOf(sname(it.s)),k:key(it)}}
+const o=shuf(it.q.slice(1));return{c:it.c,t:it.q[0],o,ai:o.indexOf(it.q[1]),k:key(it)}}));
+r.forEach(x=>{if(x&&out.length<need)out.push(x)})}
+try{const n=new Set(out.map(o=>o.k));localStorage.setItem("qa_seen",JSON.stringify([...seenList().filter(k=>!n.has(k)),...n].slice(-4000)))}catch(e){}
 return out}
 async function begin(){if(G.ph!=="lobby")return;G.err="";clearInterval(S.lt);S.lt=0;const ld=load();
 if(!S.solo)for(let n=5;n>0;n--){G.ph="count";G.cd=n;bc();await new Promise(r=>setTimeout(r,1000))}
 G.ph="prep";bc();const out=await ld;
 if(!out.length){G.ph="lobby";G.err="Non riesco a caricare le domande: controlla la connessione.";S.solo?err(G.err):bc();return}
 G.qs=out;G.i=0;startQ()}
-function startQ(){const q=G.qs[G.i];q.T=q.m?25:20;G.ph="q";Object.values(G.players).forEach(p=>{p.a=-2;p.g=0;p.seen=0});G.t0=Date.now();clearTimeout(G.to);G.to=setTimeout(endQ,q.T*1000+400);bc()}
-function answer(id,k){const p=G.players[id],q=G.qs[G.i];if(G.ph!=="q"||!p||p.a!==-2||!(k>=0&&k<4))return;
-p.a=k;if(k===q.ai){p.g=100+Math.round(Math.max(0,q.T-(Date.now()-G.t0)/1000)/q.T*50);p.s+=p.g}
+function startQ(){const q=G.qs[G.i];q.T=((G.cfg&&G.cfg.tm)||20)+(q.m?5:0);G.ph="q";Object.values(G.players).forEach(p=>{p.a=-2;p.g=0;p.seen=0});G.t0=Date.now();G.dl=G.t0+q.T*1000;clearTimeout(G.to);G.to=setTimeout(endQ,q.T*1000+400);bc()}
+function answer(id,k,at){const p=G.players[id],q=G.qs[G.i];if(G.ph!=="q"||!p||p.a!==-2||!(k>=0&&k<4))return;
+p.a=k;if(k===q.ai){const el=Math.min(Date.now(),Math.max(G.t0,+at||Date.now()));p.st=(p.st||0)+1;p.g=100+Math.round(Math.max(0,q.T-(el-G.t0)/1000)/q.T*50)+(p.st>=3?20:0);p.s+=p.g}else p.st=0
 if(!chk())bc()}
 function chk(){if(Object.values(G.players).every(p=>p.gone||p.a!==-2)){endQ();return true}return false}
-function endQ(){clearTimeout(G.to);if(G.ph!=="q")return;Object.values(G.players).forEach(p=>{if(p.a===-2)p.a=-1});G.players.host.seen=1;G.ph="score";bc()}
-function next(){if(G.ph!=="score")return;if(G.i+1<G.qs.length){G.i++;startQ()}else{G.ph="end";bc()}}
+function endQ(){clearTimeout(G.to);if(G.ph!=="q")return;Object.values(G.players).forEach(p=>{if(p.a===-2){p.a=-1;p.st=0}});G.players.host.seen=1;G.ph="score";const qi=G.i;clearTimeout(G.at);if(G.cfg&&G.cfg.au)G.at=setTimeout(()=>afterBusy(()=>{if(G&&G.ph==="score"&&G.i===qi)next()}),9000);bc()}
+function next(){if(G.ph!=="score")return;clearTimeout(G.at);if(G.i+1<G.qs.length){G.i++;startQ()}else{G.ph="end";bc()}}
 
+function rematch(){if(!G||G.ph!=="end")return;Object.entries(G.players).forEach(([id,p])=>{if(id!=="host"&&p.gone){delete G.players[id];delete G.cn[id]}else Object.assign(p,{s:0,ok:0,a:-2,g:0,st:0,seen:0,gone:0})});G.ph="lobby";G.i=0;G.qs=[];G.err="";S.key="";bc()}
 // ---- Giocatore: si collega all'host e mostra lo stato ricevuto ----
-function join(code){S.host=false;S.code=code;
-if(FB){S.me="u"+Math.random().toString(36).slice(2,9);
-const fbs=v=>{if(typeof v==="string"){const s=JSON.parse(v);if(s.v<=S.sv)return;if(!S.st&&s.ph!=="lobby"&&!s.pl.some(p=>p.id===S.me)){err("La partita è già iniziata.");return}S.sv=s.v;show(s)}else if(v===null){if(!S.st)err("Partita non trovata: controlla il codice.");else if(S.st.ph!=="end")err("La partita è stata chiusa da chi l'ha creata.")}};
+function join(code,tv){S.host=false;S.code=code;S.tv=!!tv;document.body.classList.toggle("tvm",!!tv);if(tv&&!FB)return err("La modalità schermo TV richiede Firebase.");
+if(FB){if(tv)S.me=null;else{let sv=null;try{sv=JSON.parse(sessionStorage.getItem("qa_me")||"null")}catch(e){}
+S.me=sv&&sv.c===code?sv.i:"u"+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join("");
+try{sessionStorage.setItem("qa_me",JSON.stringify({c:code,i:S.me}))}catch(e){}}
+S.hbt=Date.now();S.off=null;
+const fbs=v=>{if(typeof v==="string"){const s=JSON.parse(v);if(s.v<=S.sv)return;if(!S.st&&s.ver!==VER){err("Questa partita usa un'altra versione dell'app. Ricarica la pagina (Ctrl+Maiusc+R) e riprova.");return}if(!S.st&&!S.tv&&s.ph!=="lobby"&&!s.pl.some(p=>p.id===S.me)){err("La partita è già iniziata.");return}S.sv=s.v;show(s)}else if(v===null){try{sessionStorage.removeItem("qa_me")}catch(e){}if(!S.st)err("Partita non trovata: controlla il codice.");else if(S.st.ph!=="end")err("La partita è stata chiusa da chi l'ha creata.")}};
 fbSub("s",d=>fbs(d.data));
-S.gp=setInterval(()=>fetch(fbu("s")).then(r=>r.json()).then(fbs).catch(()=>{}),2000);
-const hi=()=>send({t:"hi",n:S.name});hi();let n=0;
-S.hb=setInterval(()=>{if(!(S.st&&S.st.pl.some(p=>p.id===S.me)))hi();else if(++n%3===0)send({t:"ping"})},2000);
+let gk=0;S.gp=setInterval(()=>{if(S.es[0]&&S.es[0].readyState===1&&++gk%5)return;fetch(fbu("s")).then(r=>r.json()).then(fbs).catch(()=>{})},2000);
+fbSub("hb",d=>{if(typeof d.data==="number"){S.hbt=Date.now();const o=d.data-Date.now();if(S.off==null||o>S.off)S.off=o}});
+S.hw=setInterval(()=>{const w=document.getElementById("wn"),late=S.st&&S.st.ph!=="end"&&Date.now()-S.hbt>20000;w.textContent=late?"Il collegamento con chi ha creato la partita sembra interrotto ("+Math.round((Date.now()-S.hbt)/1000)+" s senza segnali). Attendi o ricarica la pagina.":""},3000);
+const hi=()=>send({t:"hi",n:S.name});let n=0;if(!S.tv)hi();
+if(!S.tv)S.hb=setInterval(()=>{if(!(S.st&&S.st.pl.some(p=>p.id===S.me)))hi();else if(++n%5===0)send({t:"ping"})},2000);
 S.jt=setTimeout(()=>{if(!S.st)err("Nessuna risposta dalla partita. Controlla il codice e riprova.")},15000);return}
-const p=S.peer=new Peer();
+return lp(()=>pj());function pj(){const p=S.peer=new Peer();
 p.on("open",id=>{S.me=id;const c=S.conn=p.connect("quizarena-"+code.toLowerCase(),{serialization:"json"});
 c.on("open",()=>c.send({t:"hi",n:S.name,ver:VER}));
 c.on("data",m=>{if(m.t==="state")show(m);else if(m.t==="err")err(m.m)});c.on("error",e=>err("Errore di collegamento ("+(e.type||"sconosciuto")+")."));
 c.on("close",()=>{if(S.conn===c)err("Connessione con la partita interrotta.")})});
 S.jt=setTimeout(()=>{if(!S.st)err("Nessuna risposta dalla partita. Controlla che il codice sia giusto, che chi l'ha creata abbia la pagina aperta e sia ancora nella sala d'attesa, e prova con un'altra rete (Wi-Fi o dati mobili).")},15000);
-p.on("error",e=>err(e.type==="peer-unavailable"?"Partita non trovata: controlla il codice.":"Errore di connessione ("+e.type+")."))}
+p.on("error",e=>err(e.type==="peer-unavailable"?"Partita non trovata: controlla il codice.":"Errore di connessione ("+e.type+")."))}}
 
 // ---- Schermate ----
-function show(s){S.st=s;S.sg=!!s.sg;vchk(s);const k=s.ph+":"+s.i;
+function show(s){S.st=s;S.sg=!!s.sg;vchk(s);if(!S.host&&s.hn){const o=s.hn-Date.now();if(S.off==null||o>S.off)S.off=o}wl();if(s.ph==="lobby"){S.sf=0;S.sk=-1;S.sp=-1}const k=s.ph+":"+s.i;
 if(s.ph==="q"&&S.key===k){upd(s);return}
 const nw=S.key!==k;S.key=k;clearInterval(S.tm);$.classList.toggle("ani",nw);
 if(s.ph==="lobby")lobby(s);
@@ -712,37 +726,40 @@ $.innerHTML=`<div class=card style="text-align:center"><h2>La partita sta per in
 function upd(s){const e=document.getElementById("st");if(!e)return;const l=s.pl.filter(p=>!p.gone),a=l.filter(p=>p.an).length;
 e.textContent=S.ai===s.i?`Risposta inviata. Aspettiamo gli altri (${a} su ${l.length}).`:`${a} su ${l.length} hanno risposto.`}
 function lobby(s){
-$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita. L'elenco dei giocatori si aggiorna ogni 2 secondi.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
+$.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita. L'elenco dei giocatori si aggiorna da solo.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
 <h2 style="margin-top:16px">Giocatori (${s.pl.length})</h2>${s.pl.map(p=>`<div class="row${p.id===me()?" me":""}"><span>${av(p.n)}${esc(p.n)}${p.id===me()?" (tu)":""}</span></div>`).join("")}
 ${S.host?`<button class=p id=go>Inizia la partita</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita la avvii.</p>`}${s.err?`<p>${esc(s.err)}</p>`:""}</div>`;
 cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
-if(S.host){go.onclick=()=>{warm();begin()};if(!S.lt)S.lt=setInterval(()=>{if(G&&G.ph==="lobby")bc();else{clearInterval(S.lt);S.lt=0}},2000)}}
-function ques(s){const q=s.q;S.ai=-1;const t0=Date.now();
-$.innerHTML=`<div class=card><div class=meta><span class=pill>${ic(q.c)} ${esc(q.c)}</span><span>Domanda ${s.i+1} di ${s.n} - <b id=tl></b></span></div><div class=bar><i id=bar></i></div><h2>${esc(q.t)}</h2>
-${q.m&&snd()?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:q.m?`<p class=mut>Il brano viene riprodotto dal dispositivo di chi ha creato la partita.</p>`:""}${q.o.map((o,k)=>`<button data-k=${k}><b class=lt>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}<p class=mut id=st></p></div>`;
+if(S.host){go.onclick=()=>{warm();begin()};if(!S.lt)S.lt=setInterval(()=>{if(G&&G.ph==="lobby")bc();else{clearInterval(S.lt);S.lt=0}},8000)}}
+function ques(s){const q=s.q;S.ai=-1;const dl=S.host?s.dl:s.dl-(S.off||0);
+$.innerHTML=`<div class=card><div class=meta><span class=pill>${ic(q.c)} ${esc(q.c)}</span><span>Domanda ${s.i+1} di ${s.n} - <b id=tl></b></span></div><div class=bar role=progressbar aria-label="Tempo rimasto" aria-valuemin=0 aria-valuemax=100><i id=bar></i></div><h2>${esc(q.t)}</h2>
+${q.m&&snd()?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:q.m?`<p class=mut>Il brano viene riprodotto dal dispositivo di chi ha creato la partita.</p>`:""}${q.o.map((o,k)=>`<button data-k=${k}><b class=lt>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}<p class=mut id=st aria-live=polite></p></div>`;
 upd(s);
 $.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{if(S.ai===s.i)return;S.ai=s.i;S.ak=+b.dataset.k;
 $.querySelectorAll("button[data-k]").forEach((x,j)=>{x.disabled=true;if(j===S.ak)x.classList.add("sel")});
-S.host?answer("host",S.ak):send({t:"ans",k:S.ak});upd(S.st)});
-S.tm=setInterval(()=>{const l=q.T-(Date.now()-t0)/1000;const fr=Math.max(0,l/q.T);bar.style.width=fr*100+"%";bar.style.background=fr>.5?"#22c55e":fr>.25?"#f59e0b":"#ef4444";tl.textContent=Math.ceil(Math.max(0,l))+" s";if(l<=0){clearInterval(S.tm);$.querySelectorAll("button[data-k]").forEach(x=>x.disabled=true)}},100);
+S.host?answer("host",S.ak):send({t:"ans",k:S.ak,at:Date.now()+(S.off||0)});upd(S.st)});
+if(S.tv)$.querySelectorAll("button[data-k]").forEach(b=>{b.disabled=true;b.style.opacity=1});
+S.tm=setInterval(()=>{const l=(dl-Date.now())/1000;const fr=Math.max(0,l/q.T);bar.style.width=fr*100+"%";bar.parentNode.setAttribute("aria-valuenow",Math.round(fr*100));bar.style.background=fr>.5?"#22c55e":fr>.25?"#f59e0b":"#ef4444";tl.textContent=Math.ceil(Math.max(0,l))+" s";if(l<=0){clearInterval(S.tm);$.querySelectorAll("button[data-k]").forEach(x=>x.disabled=true)}},100);
 clearTimeout(S.mt);S.mt=0;if(q.m&&snd()){pl.onclick=()=>play(q.m);S.mt=setTimeout(()=>{S.mt=0;play(q.m)},1500)}
 if(S.host&&S.tts)speak(q.m?q.t:q.t+". "+q.o.map((o,k)=>"Risposta "+"ABCD"[k]+": "+o).join(". "))}
 function score(s){
-const q=s.q,m=s.pl.find(p=>p.id===me())||{},l=s.pl.filter(p=>!p.gone),last=s.i+1>=s.n;
-if(!S.host&&S.sk!==s.i){S.sk=s.i;send({t:"seen"})}
+const q=s.q,m=s.pl.find(p=>p.id===me())||{},l=s.pl.filter(p=>!p.gone),last=s.i+1>=s.n,ct=s.pl.reduce((a,p)=>(p.k>=0&&a[p.k]++,a),[0,0,0,0]);
+if(!S.host&&!S.tv&&S.sk!==s.i){S.sk=s.i;send({t:"seen"})}
 $.innerHTML=`<div class=card><div class=meta><span>Domanda ${s.i+1} di ${s.n}</span></div>
-<h2>${m.k===q.a?"✅ Esatto! +"+m.g+" punti":m.k===-1?"⏰ Tempo scaduto":"❌ Risposta sbagliata"}</h2>
-<p class=cor>Risposta corretta: <b>${"ABCD"[q.a]}. ${esc(q.o[q.a])}</b></p>
+<h2>${S.tv?"Domanda conclusa":m.k===q.a?"✅ Esatto! +"+m.g+" punti"+(m.st>=3?" 🔥 serie di "+m.st:""):m.k===-1?"⏰ Tempo scaduto":"❌ Risposta sbagliata"}</h2>
+<p class=cor>Risposta corretta: <b>${"ABCD"[q.a]}. ${esc(q.o[q.a])}</b></p><p class=mut>Risposte date: ${ct.map((n,k)=>"ABCD"[k]+" "+n).join(" · ")}</p>
 <h2 style="margin-top:16px">Punteggi</h2>${rank(s).map((p,j)=>row(p,j,1)).join("")}
 ${S.host?`<p class=mut>${l.filter(p=>p.seen).length} su ${l.length} hanno visto i punteggi.</p><button class=p id=nx>${last?"Vedi la classifica finale":"Prossima domanda"}</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita vada avanti.</p>`}</div>`;
 if(S.host){nx.onclick=next;nx.disabled=busy();if(nx.disabled){nx.dataset.t=nx.textContent;nx.textContent="Attendi la fine dell'audio...";clearInterval(S.bt);S.bt=setInterval(()=>{const b=document.getElementById("nx");if(!b||!busy()){clearInterval(S.bt);if(b){b.disabled=false;b.textContent=b.dataset.t}}},250)}}
 if(S.sp!==s.i){S.sp=s.i;if(snd())afterBusy(chime)}}
 function fin(s){const r=rank(s);
-$.innerHTML=`<div class=card><h2>🏆 Classifica finale</h2><p class=mut>Vince ${esc(r[0].n)} con ${r[0].s} punti.</p>${r.map((p,j)=>row(p,j)).join("")}<button class=p id=nw>Nuova partita</button></div>`;
-nw.onclick=home;if(S.sf!==1){S.sf=1;confetti();if(snd())afterBusy(celebrate)}}
+$.innerHTML=`<div class=card><h2>🏆 Classifica finale</h2><p class=mut>${r.filter(p=>p.pos===0).length>1?"Pareggio tra ":"Vince "}${r.filter(p=>p.pos===0).map(p=>esc(p.n)).join(", ")} con ${r[0].s} punti.</p>${r.map((p,j)=>row(p,j)).join("")}${S.host&&!S.solo?`<button class=p id=rm>Rivincita con gli stessi giocatori</button><button class=sm id=nw>Torna all'inizio</button>`:`<button class=p id=nw>${S.host?"Nuova partita":"Torna all'inizio"}</button>`}</div>`;
+nw.onclick=home;{const b=document.getElementById("rm");if(b)b.onclick=rematch}if(S.sf!==1){S.sf=1;confetti();if(snd())afterBusy(celebrate)}}
 function setup(group){
 $.innerHTML=`<div class=card><h2>${group?"Nuova partita di gruppo":"Partita singola"}</h2><label>Argomenti</label><div class=cats>${C.map((c,i)=>`<label><input type=checkbox data-i=${i} checked><span>${ic(c)} ${c}</span></label>`).join("")}</div>
 <label for=nq>Numero di domande</label><select id=nq>${N.map((n,i)=>`<option value=${i} ${i==1?"selected":""}>${n}</option>`).join("")}</select>
+<label for=tmq>Tempo per domanda</label><select id=tmq>${[10,15,20,30].map(x=>`<option value=${x} ${x==20?"selected":""}>${x} secondi</option>`).join("")}</select>
+<label style="font-weight:500"><input type=checkbox id=auc style="width:auto"> Passa alla domanda successiva dopo qualche secondo</label>
 <label style="font-weight:500"><input type=checkbox id=tt checked style="width:auto"> Leggi le domande ad alta voce</label>
 ${group?`<label style="font-weight:500"><input type=checkbox id=sgc style="width:auto"> Riproduci suoni e brani musicali anche sui dispositivi degli ospiti</label><p class=mut>Se non la spunti, audio e suoni escono solo dal tuo dispositivo.</p>`:""}
 <p class=mut>L'ascolto musicale usa le anteprime di Apple Music e richiede internet.</p><div id=er class=mut></div>
@@ -750,12 +767,13 @@ ${group?`<label style="font-weight:500"><input type=checkbox id=sgc style="width
 bk.onclick=home;
 go.onclick=()=>{let m=0;document.querySelectorAll(".cats input").forEach(x=>{if(x.checked)m|=1<<x.dataset.i});
 if(!m){er.textContent="Scegli almeno un argomento.";return}
-const ci=+nq.value,sg=group&&sgc.checked;S.tts=tt.checked;warm();$.innerHTML=`<div class=card><h2>Creo la partita...</h2></div>`;openHost(!group,{mask:m,ci,sg})}}
+const ci=+nq.value,sg=group&&sgc.checked,tm=+tmq.value,au=auc.checked;S.tts=tt.checked;warm();$.innerHTML=`<div class=card><h2>Creo la partita...</h2></div>`;openHost(!group,{mask:m,ci,sg,tm,au})}}
 function home(){reset();hd();const p=location.hash.slice(1).toUpperCase().slice(0,5);
-$.innerHTML=`<div class=card><h2>Come ti chiami?</h2><input id=nm maxlength=16 placeholder="Il tuo nome" value="${esc(S.name)}"><div id=er class=mut></div></div>
+$.innerHTML=`<div class=card><h2>Come ti chiami?</h2><input id=nm maxlength=16 placeholder="Il tuo nome" value="${esc(S.name||savedName())}"><div id=er class=mut></div></div>
 <div class=card><button class=p id=solo>🎮 Gioca da solo</button><button class=p id=crea>👥 Crea una partita di gruppo</button></div>
-<div class=card><h2>Hai un codice partita?</h2><input id=cd maxlength=5 placeholder="Codice di 5 caratteri" value="${esc(p)}" style="text-transform:uppercase"><button class=p id=jn>🔑 Entra nella partita</button></div>`;
-const need=()=>{const n=cname(nm.value);if(!n){er.textContent="Scrivi il tuo nome per continuare.";nm.focus();return false}S.name=n;hd();warm();return true};
+<div class=card><h2>Hai un codice partita?</h2><input id=cd maxlength=5 placeholder="Codice di 5 caratteri" value="${esc(p)}" style="text-transform:uppercase"><button class=p id=jn>🔑 Entra nella partita</button><button class=sm id=tvb>📺 Usa questo dispositivo come schermo TV</button></div>`;
+const need=()=>{const n=cname(nm.value);if(!n){er.textContent="Scrivi il tuo nome per continuare.";nm.focus();return false}S.name=n;try{localStorage.setItem("qa_name",n)}catch(e){}hd();warm();return true};
+tvb.onclick=()=>{const c=cd.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){er.textContent="Inserisci il codice di 5 caratteri.";return}$.innerHTML=`<div class=card><h2>Mi collego alla partita...</h2></div>`;join(c,true)};
 solo.onclick=()=>need()&&setup(false);crea.onclick=()=>need()&&setup(true);
 jn.onclick=()=>{if(!need())return;const c=cd.value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){er.textContent="Il codice ha 5 caratteri.";return}
 $.innerHTML=`<div class=card><h2>Mi collego alla partita...</h2></div>`;join(c)}}
