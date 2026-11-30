@@ -524,7 +524,7 @@ Q.Curiosità.push(
 ["Quale lingua si parla in Austria?","Tedesco","Inglese","Francese","Ungherese"],
 ["Quanti denti da latte ha un bambino?","20","28","32","24"],
 ["Quale festa si celebra il 14 febbraio?","San Valentino","Carnevale","Epifania","Pasqua"]);
-// [titolo, artista, gruppo, 1 = usabile come domanda]. Le opzioni sbagliate vengono scelte nello stesso gruppo (stessa lingua e genere simile)
+// [titolo, artista, gruppo, 1 = usabile come domanda]. Le opzioni sbagliate sono scelte nello stesso gruppo (stessa lingua e genere simile) ma sempre di artisti diversi tra loro e dalla risposta giusta
 const M=[
 ["Nel blu dipinto di blu","Domenico Modugno","it-classici",1],["Piove","Domenico Modugno","it-classici",1],["Azzurro","Adriano Celentano","it-classici",1],["24000 baci","Adriano Celentano","it-classici",1],["Il ragazzo della via Gluck","Adriano Celentano","it-classici",1],["Se telefonando","Mina","it-classici",1],["Parole parole","Mina","it-classici",1],["Il cielo in una stanza","Gino Paoli","it-classici",1],["La canzone di Marinella","Fabrizio De André","it-classici",1],["Il mio canto libero","Lucio Battisti","it-classici",1],["Caruso","Lucio Dalla","it-classici",1],
 ["Albachiara","Vasco Rossi","it-pop",1],["Vita spericolata","Vasco Rossi","it-pop",1],["Sally","Vasco Rossi","it-pop",1],["Certe notti","Ligabue","it-pop",1],["Urlando contro il cielo","Ligabue","it-pop",1],["Senza una donna","Zucchero","it-pop",1],["Il più grande spettacolo dopo il Big Bang","Jovanotti","it-pop",1],["Hanno ucciso l'Uomo Ragno","883","it-pop",1],["Laura non c'è","Nek","it-pop",1],["Marmellata #25","Cesare Cremonini","it-pop",1],["Zitti e buoni","Måneskin","it-pop",1],
@@ -540,9 +540,8 @@ const M=[
 ["Yellow Submarine","The Beatles","en-classic",1],["Come Together","The Beatles","en-classic",1],["Sympathy for the Devil","The Rolling Stones","en-classic",1],["Rocket Man","Elton John","en-classic",1],["Your Song","Elton John","en-classic",1],["Bridge over Troubled Water","Simon & Garfunkel","en-classic",1],["The Sound of Silence","Simon & Garfunkel","en-classic",1],["Jailhouse Rock","Elvis Presley","en-classic",1],["Suspicious Minds","Elvis Presley","en-classic",1],["Respect","Aretha Franklin","en-classic",1],["What a Wonderful World","Louis Armstrong","en-classic",1],["Life on Mars?","David Bowie","en-classic",1],
 ["Dancing Queen","ABBA","en-pop",1],["Mamma Mia","ABBA","en-pop",1],["Like a Prayer","Madonna","en-pop",1],["Girls Just Want to Have Fun","Cyndi Lauper","en-pop",1],["Take On Me","a-ha","en-pop",1],["Last Christmas","Wham!","en-pop",1],["Toxic","Britney Spears","en-pop",1],["Umbrella","Rihanna","en-pop",1],["Bad Romance","Lady Gaga","en-pop",1],["Halo","Beyoncé","en-pop",1],["Happy","Pharrell Williams","en-pop",1],["Firework","Katy Perry","en-pop",1],["Levitating","Dua Lipa","en-pop",1],["Someone You Loved","Lewis Capaldi","en-pop",1]];
 const sname=x=>x[0]+" - "+x[1];
-function dist(it){const ok=x=>x!==it&&x[0]!==it[0],g=it[2],same=shuf(M.filter(x=>ok(x)&&x[2]===g)),lang=shuf(M.filter(x=>ok(x)&&x[2]!==g&&x[2].slice(0,2)===g.slice(0,2))),d=[],ar=new Set([it[1]]);
-const sa=same.find(x=>x[1]===it[1]);if(sa)d.push(sa);
-for(const x of[...same,...lang])if(d.length<3&&!ar.has(x[1])){d.push(x);ar.add(x[1])}
+function dist(it){const ok=x=>x!==it&&x[0]!==it[0],g=it[2],same=shuf(M.filter(x=>ok(x)&&x[2]===g)),lang=shuf(M.filter(x=>ok(x)&&x[2]!==g&&x[2].slice(0,2)===g.slice(0,2))),d=[],nm=a=>a.split(/ e | & /),ar=new Set(nm(it[1]));
+for(const x of[...same,...lang])if(d.length<3&&!nm(x[1]).some(n=>ar.has(n))){d.push(x);nm(x[1]).forEach(n=>ar.add(n))}
 return d}
 const MU="Ascolto musicale",C=[...Object.keys(Q),MU],N=[5,10,15,20],$=document.getElementById("app"),A=new Audio();
 const S={name:"",host:false,solo:false,code:"",peer:null,conn:null,me:null,st:null,tts:true,key:"",ai:-1,ak:-1,sk:-1,tm:null,mt:null,pt:null,es:[],sn:{},sv:0};
@@ -560,7 +559,7 @@ const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16)
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const me=()=>S.host?"host":S.me;
 const snd=()=>S.host||S.sg;
-const VER=11;
+const VER=12;
 function vchk(s){const e=document.getElementById("ver"),bad=!!(s&&s.ph&&(s.ver!==VER||s.pl.some(p=>p.ver!==VER)));
 e.textContent="Versione "+VER+" - collegamento: "+(FB?"Firebase":"PeerJS")+(bad?" - ATTENZIONE: nella partita ci sono dispositivi con una versione diversa dell'app. Ricarica la pagina (Ctrl+Maiusc+R) su tutti i dispositivi.":"");e.style.color=bad?"var(--ko)":""}
 const link=()=>location.origin+location.pathname+"#"+S.code;
