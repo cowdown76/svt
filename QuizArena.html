@@ -585,7 +585,7 @@ const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16)
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const me=()=>S.host?"host":S.me;
 const snd=()=>S.host||S.sg;
-const VER=13;
+const VER=14;
 function vchk(s){const e=document.getElementById("ver"),bad=!!(s&&s.ph&&(s.ver!==VER||s.pl.some(p=>p.ver!==VER)));
 e.textContent="Versione "+VER+" - collegamento: "+(FB?"Firebase":"PeerJS")+(bad?" - ATTENZIONE: nella partita ci sono dispositivi con una versione diversa dell'app. Ricarica la pagina (Ctrl+Maiusc+R) su tutti i dispositivi.":"");e.style.color=bad?"#ffe066":""}
 const link=()=>location.origin+location.pathname+"#"+S.code;
@@ -614,7 +614,7 @@ const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),n=t0+x;
 g.gain.setValueAtTime((.35+Math.random()*.65)*(.35+.65*env),n);g.gain.exponentialRampToValueAtTime(.001,n+.03+Math.random()*.035);
 s.connect(f);f.connect(g);g.connect(out);s.start(n,Math.random()*.9,.1)}}
 const wow=()=>{tone(350,0,.35,"sawtooth",.1,800);tone(800,.35,.45,"sawtooth",.1,450)};
-const aww=()=>tone(520,0,.8,"triangle",.14,150);
+const chime=()=>[784,1047,1319].forEach((f,i)=>{tone(f,i*.14,1,"sine",.16);tone(f*2,i*.14,.45,"sine",.04)});
 function celebrate(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.17,.3,"square",.08));[523,659,784,1047].forEach(f=>tone(f,.8,1.2,"triangle",.09));clap(5,.7);setTimeout(wow,1000)}
 function play(u){clearTimeout(S.pt);A.src=u;A.play().then(()=>{S.pt=setTimeout(()=>A.pause(),10000)}).catch(()=>{})}
 async function prev(s){try{const r=await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=1&country=IT&term="+encodeURIComponent(s[0]+" "+s[1]),{signal:AbortSignal.timeout(5000)});const j=await r.json();return(j.results[0]||{}).previewUrl||null}catch(e){return null}}
@@ -736,7 +736,7 @@ $.innerHTML=`<div class=card><div class=meta><span>Domanda ${s.i+1} di ${s.n}</s
 <h2 style="margin-top:16px">Punteggi</h2>${rank(s).map((p,j)=>row(p,j,1)).join("")}
 ${S.host?`<p class=mut>${l.filter(p=>p.seen).length} su ${l.length} hanno visto i punteggi.</p><button class=p id=nx>${last?"Vedi la classifica finale":"Prossima domanda"}</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita vada avanti.</p>`}</div>`;
 if(S.host){nx.onclick=next;nx.disabled=busy();if(nx.disabled){nx.dataset.t=nx.textContent;nx.textContent="Attendi la fine dell'audio...";clearInterval(S.bt);S.bt=setInterval(()=>{const b=document.getElementById("nx");if(!b||!busy()){clearInterval(S.bt);if(b){b.disabled=false;b.textContent=b.dataset.t}}},250)}}
-if(S.sp!==s.i){S.sp=s.i;const ok=m.k===q.a;if(snd())afterBusy(()=>ok?(Math.random()<.5?(wow(),clap(1.3,.5)):clap(2.2,.6)):aww())}}
+if(S.sp!==s.i){S.sp=s.i;if(snd())afterBusy(chime)}}
 function fin(s){const r=rank(s);
 $.innerHTML=`<div class=card><h2>🏆 Classifica finale</h2><p class=mut>Vince ${esc(r[0].n)} con ${r[0].s} punti.</p>${r.map((p,j)=>row(p,j)).join("")}<button class=p id=nw>Nuova partita</button></div>`;
 nw.onclick=home;if(S.sf!==1){S.sf=1;confetti();if(snd())afterBusy(celebrate)}}
