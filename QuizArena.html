@@ -57,6 +57,7 @@ label{display:block;margin-top:14px;font-weight:700}
 .row{display:flex;justify-content:space-between;align-items:center;padding:10px 8px;border-bottom:1px solid var(--bd);border-radius:12px}
 .row span:first-child{display:flex;align-items:center}
 .row b{font-variant-numeric:tabular-nums}
+.dist{margin:8px 0}.dist .row{font-size:.95rem;gap:10px}.dist .row span:last-child{white-space:nowrap}.dist .row.ok{outline:2px solid var(--ok);outline-offset:-2px;background:var(--soft)}
 .row.me{background:var(--soft);outline:2px solid var(--pri);outline-offset:-2px}
 .row.me span:first-child{font-weight:800}
 .row.r1{background:linear-gradient(90deg,#ffd54a,#ffb300);color:#3b2a00;font-size:1.4rem;padding:16px 12px;margin:8px 0;border:0;box-shadow:0 3px 12px rgba(255,179,0,.55)}
@@ -660,7 +661,7 @@ const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16)
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const me=()=>S.host?"host":S.me;
 const snd=()=>S.host||S.sg;
-const VER=17;
+const VER=18;
 function vchk(s){const e=document.getElementById("ver"),bad=!!(s&&s.ph&&(s.ver!==VER||s.pl.some(p=>p.ver!==VER)));
 e.textContent="Versione "+VER+" - collegamento: "+(FB?"Firebase":"PeerJS")+(bad?" - ATTENZIONE: nella partita ci sono dispositivi con una versione diversa dell'app. Ricarica la pagina (Ctrl+Maiusc+R) su tutti i dispositivi.":"");e.style.color=bad?"#ffe066":""}
 const link=()=>location.origin+location.pathname+"#"+S.code;
@@ -831,7 +832,7 @@ const q=s.q,m=s.pl.find(p=>p.id===me())||{},l=s.pl.filter(p=>!p.gone),last=s.i+1
 if(!S.host&&!S.tv&&S.sk!==s.i){S.sk=s.i;send({t:"seen"})}
 $.innerHTML=`<div class=card><div class=meta><span>Domanda ${s.i+1} di ${s.n}</span></div>
 <h2>${S.tv?"Domanda conclusa":m.k===q.a?"✅ Esatto! +"+m.g+" punti"+(m.st>=3?" 🔥 serie di "+m.st:""):m.k===-1?"⏰ Tempo scaduto":"❌ Risposta sbagliata"}</h2>
-<p class=cor>Risposta corretta: <b>${"ABCD"[q.a]}. ${esc(q.o[q.a])}</b></p><p class=mut>Risposte date: ${ct.map((n,k)=>"ABCD"[k]+" "+n).join(" · ")}</p>
+<p class=cor>Risposta corretta: <b>${"ABCD"[q.a]}. ${esc(q.o[q.a])}</b></p><div class=dist aria-label="Risposte date">${q.o.map((x,k)=>`<div class="row${k===q.a?" ok":""}"><span><b>${"ABCD"[k]}.</b> ${esc(x)}${k===q.a?" ✓":""}</span><span><b>${ct[k]}</b> ${ct[k]===1?"risposta":"risposte"}</span></div>`).join("")}</div>
 <h2 style="margin-top:16px">Punteggi</h2>${rank(s).map((p,j)=>row(p,j,1)).join("")}
 ${S.host?`<p class=mut>${l.filter(p=>p.seen).length} su ${l.length} hanno visto i punteggi.</p><button class=p id=nx>${last?"Vedi la classifica finale":"Prossima domanda"}</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita vada avanti.</p>`}</div>`;
 if(S.host){nx.onclick=next;nx.disabled=busy();if(nx.disabled){nx.dataset.t=nx.textContent;nx.textContent="Attendi la fine dell'audio...";clearInterval(S.bt);const d8=Date.now()+8000;S.bt=setInterval(()=>{const b=document.getElementById("nx");if(!b||!busy()||Date.now()>d8){clearInterval(S.bt);if(b){b.disabled=false;b.textContent=b.dataset.t}}},250)}}
