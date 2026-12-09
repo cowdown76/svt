@@ -661,7 +661,7 @@ const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16)
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const me=()=>S.host?"host":S.me;
 const snd=()=>S.host||S.sg;
-const VER=18;
+const VER=19;
 function vchk(s){const e=document.getElementById("ver"),bad=!!(s&&s.ph&&(s.ver!==VER||s.pl.some(p=>p.ver!==VER)));
 e.textContent="Versione "+VER+" - collegamento: "+(FB?"Firebase":"PeerJS")+(bad?" - ATTENZIONE: nella partita ci sono dispositivi con una versione diversa dell'app. Ricarica la pagina (Ctrl+Maiusc+R) su tutti i dispositivi.":"");e.style.color=bad?"#ffe066":""}
 const link=()=>location.origin+location.pathname+"#"+S.code;
@@ -672,10 +672,16 @@ const av=n=>`<i class=av style="background:hsl(${[...n].reduce((a,c)=>a+c.charCo
 function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const d=document.createElement("div");d.id="cf";const cl=["#ff4d6d","#ffd23f","#3bceac","#4cc9f0","#b388ff","#ff9f1c"];
 for(let i=0;i<90;i++){const e=document.createElement("i");e.style.cssText=`left:${Math.random()*100}%;background:${cl[i%6]};animation-duration:${2.4+Math.random()*2.2}s;animation-delay:${Math.random()*1.2}s`;d.appendChild(e)}document.body.appendChild(d);setTimeout(()=>d.remove(),6500)}
 const row=(p,j,g)=>{const k=p.pos==null?j:p.pos,md=p.s>0&&k<3;return`<div class="row r${md?k+1:0}${p.id===me()?" me":""}"><span>${md?["🥇","🥈","🥉"][k]:(k+1)+"."}${av(p.n)}${esc(p.n)}${p.id===me()?" (tu)":""}${p.gone?" (uscito)":""}</span><span>${g&&p.g?`+${p.g} `:""}<b>${p.s}</b></span></div>`};
-function speak(t){if(!("speechSynthesis"in window))return;S.sy=true;clearTimeout(S.sf2);S.sf2=setTimeout(()=>{S.sy=false},20000);
-setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";const v=speechSynthesis.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;u.onend=u.onerror=()=>{S.sy=false};speechSynthesis.resume();speechSynthesis.speak(u)},300)}
+function stopAudio(){S.itk=(S.itk||0)+1;clearTimeout(S.pt);clearTimeout(S.mt);S.mt=0;S.pend=null;S.sy=false;try{A.pause()}catch(e){}if("speechSynthesis"in window)try{speechSynthesis.cancel()}catch(e){}}
+function speakP(t,st){return new Promise(res=>{let started=0,fin=0,f1,f2;const done=()=>{if(fin)return;fin=1;clearTimeout(f1);clearTimeout(f2);S.sy=false;res()},go=()=>{if(!started){started=1;st&&st()}};
+if(!("speechSynthesis"in window)){go();return done()}
+try{speechSynthesis.cancel()}catch(e){}
+setTimeout(()=>{if(fin)return;const u=new SpeechSynthesisUtterance(t);S.su=u;u.lang="it-IT";const v=speechSynthesis.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;
+u.onstart=()=>{S.sy=true;go();f2=setTimeout(()=>{try{speechSynthesis.cancel()}catch(e){}done()},30000)};u.onend=u.onerror=()=>{go();done()};
+f1=setTimeout(()=>{if(!started){try{speechSynthesis.cancel()}catch(e){}go();done()}},3500);
+try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){go();done()}},200)})}
 function warm(){ac();try{A.src=SIL;A.play().catch(()=>{})}catch(e){}if("speechSynthesis"in window){speechSynthesis.getVoices();const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
-const busy=()=>!!S.mt||!!S.sy||(!A.paused&&!A.ended&&A.currentTime>0&&!String(A.src).startsWith("data:"));
+const busy=()=>!!S.sy||(!A.paused&&!A.ended&&A.currentTime>0&&!String(A.src).startsWith("data:"));
 function afterBusy(f){let n=0;const t=setInterval(()=>{if(!busy()||++n>40){clearInterval(t);f()}},250)}
 function tone(f,t,d,ty,v,f2){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime+t;o.type=ty||"sine";o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v||.2,n+.03);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+d+.05)}
 function clap(sec,v,c){c=c||ac();if(!c)return;
@@ -694,7 +700,7 @@ const chime=()=>[784,1047,1319].forEach((f,i)=>{tone(f,i*.14,1,"sine",.16);tone(
 function celebrate(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.17,.3,"square",.08));[523,659,784,1047].forEach(f=>tone(f,.8,1.2,"triangle",.09));clap(5,.7);setTimeout(wow,1000)}
 function play(u){clearTimeout(S.pt);S.pend=null;A.src=u;A.play().catch(()=>{S.pend=u})}
 A.addEventListener("playing",()=>{clearTimeout(S.pt);if(A.src&&!A.src.startsWith("data:"))S.pt=setTimeout(()=>A.pause(),10000)});
-addEventListener("pointerdown",()=>{if(S.pend&&S.st&&S.st.ph==="q"){const u=S.pend;S.pend=null;play(u)}},true);
+addEventListener("pointerdown",()=>{if(S.pend&&S.st&&(S.st.ph==="q"||S.st.ph==="intro")&&!S.host){const u=S.pend;S.pend=null;play(u)}},true);
 function jsonp(u){return new Promise(res=>{const cb="_cb"+Math.random().toString(36).slice(2),sc=document.createElement("script");const done=v=>{delete window[cb];sc.remove();clearTimeout(tm);res(v)};const tm=setTimeout(()=>done(null),6000);window[cb]=d=>done(d);sc.onerror=()=>done(null);sc.src=u+(u.includes("?")?"&":"?")+"callback="+cb;document.head.appendChild(sc)})}
 async function prev(s){const nz=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");const tk=nz(s[1]).split(/ e | & |,/)[0].trim();const tt=nz(s[0]).replace(/\([^)]*\)/g,"").trim();
 for(const term of[s[0]+" "+s[1],s[0]]){try{const u="https://itunes.apple.com/search?media=music&entity=song&limit=10&country=IT&term="+encodeURIComponent(term);let j=null;try{const r=await fetch(u,{signal:AbortSignal.timeout(5000)});if(r.ok)j=await r.json()}catch(e){S.pe=e&&e.message||"fetch"}if(!j)j=await jsonp(u);const res=(j&&j.results||[]).filter(x=>x.previewUrl);if(!res.length){S.pe=S.pe||"nessun risultato iTunes";continue}
@@ -709,7 +715,7 @@ function resumeHost(){let d=null;try{d=JSON.parse(localStorage.getItem("qa_host"
 S.name=d.name;S.host=true;S.solo=false;S.code=d.code;S.tts=d.tts!==false;G=d.g;G.cn={};G.err="";if(G.ph==="count"||G.ph==="prep"){G.ph="lobby";G.qs=[]}
 Object.values(G.players).forEach(p=>{p.ls=Date.now()});hd();warm();wl();
 hostNet().catch(()=>err("Non riesco a raggiungere il database Firebase."));
-if(G.ph==="q"){const rest=G.dl-Date.now();G.to=setTimeout(endQ,Math.max(rest,0)+400)}}
+if(G.ph==="intro")startQ();else if(G.ph==="q"){const rest=G.dl-Date.now();G.to=setTimeout(endQ,Math.max(rest,0)+400)}}
 function err(m){reset();$.innerHTML=`<div class=card><h2>${esc(m)}</h2><button class=p id=bk>Torna all'inizio</button></div>`;bk.onclick=home}
 
 // Nome: richiesto a ogni sessione, modificabile in qualsiasi momento
@@ -746,7 +752,7 @@ function onConn(c){c.on("data",m=>onMsg(c.peer,m,c));
 c.on("close",()=>{const p=G.players[c.peer];delete G.cn[c.peer];if(!p)return;if(G.ph==="lobby")delete G.players[c.peer];else{p.gone=1;if(G.ph==="q"&&chk())return}bc()})}
 function pub(){const q=G.qs[G.i],sc=G.ph==="score";
 return{t:"state",ver:VER,v:G.v=(G.v||0)+1,sg:!!(G.cfg&&G.cfg.sg),ph:G.ph,code:S.code,i:G.i,n:G.qs.length,err:G.err,cd:G.cd,dl:G.dl,hn:Date.now(),
-q:q&&(G.ph==="q"||sc)?{c:q.c,d:q.d,t:q.t,o:q.o,m:q.m,T:q.T,a:sc?q.ai:undefined}:null,
+q:q&&(G.ph==="q"||G.ph==="intro"||sc)?{c:q.c,d:q.d,t:q.t,o:q.o,m:q.m,T:q.T,a:sc?q.ai:undefined}:null,
 pl:Object.entries(G.players).map(([id,p])=>({id,n:p.n,s:p.s,an:p.a!==-2,k:sc?p.a:undefined,g:p.g,st:p.st||0,ver:p.ver,seen:!!p.seen,gone:!!p.gone}))}}
 function bc(){const s=pub();if(FB&&!S.solo)fbPush(s);else Object.values(G.cn).forEach(c=>c.open&&c.send(s));saveHost();show(s)}
 const AC=window.AudioContext||window.webkitAudioContext;let ctx;
@@ -772,13 +778,20 @@ if(!S.solo)for(let n=5;n>0;n--){G.ph="count";G.cd=n;bc();await new Promise(r=>se
 G.ph="prep";bc();const out=await ld;
 if(!out.length){const onlyMu=G.cfg.mask===(1<<C.indexOf(MU));G.ph="lobby";G.err=onlyMu?"Non riesco a caricare le anteprime musicali al momento ("+(S.pe||"servizio non raggiungibile")+"). Riprova tra qualche secondo o includi altre categorie.":"Non riesco a caricare le domande: controlla la connessione.";S.solo?err(G.err):bc();return}
 G.qs=out;G.i=0;startQ()}
-function startQ(){const q=G.qs[G.i];q.T=((G.cfg&&G.cfg.tm)||20)+(q.m?5:0);G.ph="q";Object.values(G.players).forEach(p=>{p.a=-2;p.g=0;p.seen=0});G.t0=Date.now();G.dl=G.t0+q.T*1000;clearTimeout(G.to);G.to=setTimeout(endQ,q.T*1000+400);bc()}
+function startQ(){const q=G.qs[G.i];q.T=((G.cfg&&G.cfg.tm)||20)+(q.m?5:0);stopAudio();clearTimeout(G.to);clearTimeout(G.it);G.t0=0;G.dl=0;Object.values(G.players).forEach(p=>{p.a=-2;p.g=0;p.seen=0});
+const tk=G.tk=(G.tk||0)+1,live=()=>G&&G.ph==="intro"&&G.tk===tk;
+if(!q.m&&!(S.tts&&"speechSynthesis"in window)){G.ph="intro";return openQ(tk)}
+G.ph="intro";G.it=setTimeout(()=>{if(live())openQ(tk)},45000);bc();
+if(q.m){const song=()=>{if(!live())return;let d=0;const go=()=>{if(d)return;d=1;A.removeEventListener("playing",go);clearTimeout(w);if(live())openQ(tk)};A.addEventListener("playing",go);const w=setTimeout(go,5000);play(q.m)};
+if(S.tts)speakP(q.t).then(song);else song()}
+else speakP(q.t+". "+q.o.map((o,k)=>"Risposta "+"ABCD"[k]+": "+o).join(". "),()=>{if(live())openQ(tk)})}
+function openQ(tk){if(!G||G.ph!=="intro"||G.tk!==tk)return;const q=G.qs[G.i];clearTimeout(G.it);G.ph="q";G.t0=Date.now();G.dl=G.t0+q.T*1000;clearTimeout(G.to);G.to=setTimeout(endQ,q.T*1000+400);bc()}
 function answer(id,k,at){const p=G.players[id],q=G.qs[G.i];if(G.ph!=="q"||!p||p.a!==-2||!(k>=0&&k<4))return;
 p.a=k;if(k===q.ai){const el=Math.min(Date.now(),Math.max(G.t0,+at||Date.now()));p.st=(p.st||0)+1;p.g=100+Math.round(Math.max(0,q.T-(el-G.t0)/1000)/q.T*50)+(p.st>=3?20:0);p.s+=p.g}else p.st=0
 if(!chk())bc()}
 function chk(){if(Object.values(G.players).every(p=>p.gone||p.a!==-2)){endQ();return true}return false}
-function endQ(){clearTimeout(G.to);if(G.ph!=="q")return;Object.values(G.players).forEach(p=>{if(p.a===-2){p.a=-1;p.st=0}});G.players.host.seen=1;G.ph="score";const qi=G.i;clearTimeout(G.at);if(G.cfg&&G.cfg.au)G.at=setTimeout(()=>afterBusy(()=>{if(G&&G.ph==="score"&&G.i===qi)next()}),9000);bc()}
-function next(){if(G.ph!=="score")return;clearTimeout(G.at);if(G.i+1<G.qs.length){G.i++;startQ()}else{G.ph="end";bc()}}
+function endQ(){clearTimeout(G.to);if(G.ph!=="q")return;stopAudio();Object.values(G.players).forEach(p=>{if(p.a===-2){p.a=-1;p.st=0}});G.players.host.seen=1;G.ph="score";const qi=G.i;clearTimeout(G.at);if(G.cfg&&G.cfg.au)G.at=setTimeout(()=>afterBusy(()=>{if(G&&G.ph==="score"&&G.i===qi)next()}),9000);bc()}
+function next(){if(G.ph!=="score")return;clearTimeout(G.at);stopAudio();if(G.i+1<G.qs.length){G.i++;startQ()}else{G.ph="end";bc()}}
 
 function rematch(){if(!G||G.ph!=="end")return;Object.entries(G.players).forEach(([id,p])=>{if(id!=="host"&&p.gone){delete G.players[id];delete G.cn[id]}else Object.assign(p,{s:0,ok:0,a:-2,g:0,st:0,seen:0,gone:0})});G.ph="lobby";G.i=0;G.qs=[];G.err="";S.key="";bc()}
 // ---- Giocatore: si collega all'host e mostra lo stato ricevuto ----
@@ -805,15 +818,15 @@ p.on("error",e=>err(e.type==="peer-unavailable"?"Partita non trovata: controlla 
 
 // ---- Schermate ----
 function show(s){S.st=s;S.sg=!!s.sg;vchk(s);if(!S.host&&s.hn){const o=s.hn-Date.now();if(S.off==null||o>S.off)S.off=o}wl();if(s.ph==="lobby"){S.sf=0;S.sk=-1;S.sp=-1}const k=s.ph+":"+s.i;
-if(s.ph==="q"&&S.key===k){upd(s);return}
-const nw=S.key!==k;S.key=k;clearInterval(S.tm);$.classList.toggle("ani",nw);
+if((s.ph==="q"||s.ph==="intro")&&S.key===k){upd(s);return}
+const nw=S.key!==k;S.key=k;if(nw&&s.ph!=="q"&&s.ph!=="intro")stopAudio();clearInterval(S.tm);$.classList.toggle("ani",nw);
 if(s.ph==="lobby")lobby(s);
 else if(s.ph==="prep")$.innerHTML=`<div class=card><h2>Preparo le domande...</h2><p class=mut>Sto caricando le anteprime musicali.</p></div>`;
 else if(s.ph==="count")cnt(s);
-else if(s.ph==="q")ques(s);else if(s.ph==="score")score(s);else fin(s)}
+else if(s.ph==="q"||s.ph==="intro")ques(s);else if(s.ph==="score")score(s);else fin(s)}
 function cnt(s){if(S.lc!==s.cd){S.lc=s.cd;if(snd())beep(s.cd===1)}
 $.innerHTML=`<div class=card style="text-align:center"><h2>La partita sta per iniziare</h2><div class=cd>${s.cd}</div><p class=mut>${s.pl.length} giocatori in partita</p></div>`}
-function upd(s){const e=document.getElementById("st");if(!e)return;const l=s.pl.filter(p=>!p.gone),a=l.filter(p=>p.an).length;
+function upd(s){const e=document.getElementById("st");if(!e)return;if(s.ph==="intro"){e.textContent=s.q&&s.q.m?"Ascolta l'introduzione: poi parte il brano e inizia il tempo.":"Sto leggendo la domanda...";return}const l=s.pl.filter(p=>!p.gone),a=l.filter(p=>p.an).length;
 e.textContent=S.ai===s.i?`Risposta inviata. Aspettiamo gli altri (${a} su ${l.length}).`:`${a} su ${l.length} hanno risposto.`}
 function lobby(s){
 $.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il codice o il link: chi lo apre entra nella partita. L'elenco dei giocatori si aggiorna da solo.</p><div class=code>${s.code}</div><button class=sm id=cp>Copia il link</button>
@@ -821,17 +834,18 @@ $.innerHTML=`<div class=card><h2>Sala d'attesa</h2><p class=mut>Condividi il cod
 ${S.host?`<button class=p id=go>Inizia la partita</button>`:`<p class=mut>Aspettiamo che chi ha creato la partita la avvii.</p>`}${s.err?`<p>${esc(s.err)}</p>`:""}</div>`;
 cp.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Quiz Arena",text:"Gioca con me! Codice "+S.code,url:link()});else{await navigator.clipboard.writeText(link());cp.textContent="Link copiato"}}catch(e){cp.textContent="Codice: "+S.code}};
 if(S.host){go.onclick=()=>{warm();begin()};if(!S.lt)S.lt=setInterval(()=>{if(G&&G.ph==="lobby")bc();else{clearInterval(S.lt);S.lt=0}},8000)}}
-function ques(s){A.pause();clearTimeout(S.pt);const q=s.q;S.ai=-1;const dl=S.host?s.dl:s.dl-(S.off||0);
+function ques(s){const q=s.q,it=s.ph==="intro";S.ai=-1;const dl=it?0:S.host?s.dl:s.dl-(S.off||0);
 $.innerHTML=`<div class=card><div class=meta><span class=pill>${ic(q.c)} ${esc(q.c)} <span aria-label="Difficoltà ${["","facile","media","difficile"][q.d||2]}">${"★".repeat(q.d||2)}</span></span><span>Domanda ${s.i+1} di ${s.n} - <b id=tl></b></span></div><div class=bar role=progressbar aria-label="Tempo rimasto" aria-valuemin=0 aria-valuemax=100><i id=bar></i></div><h2>${esc(q.t)}</h2>
-${q.m&&snd()?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:q.m?`<p class=mut>Il brano viene riprodotto dal dispositivo di chi ha creato la partita.</p>`:""}${q.o.map((o,k)=>`<button data-k=${k}><b class=lt>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}<p class=mut id=st aria-live=polite></p></div>`;
+${q.m&&snd()&&!it?`<button class=sm id=pl>Ascolta il brano (10 secondi)</button>`:q.m?`<p class=mut>Il brano viene riprodotto dal dispositivo di chi ha creato la partita.</p>`:""}${q.o.map((o,k)=>`<button data-k=${k}><b class=lt>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}<p class=mut id=st aria-live=polite></p></div>`;
 upd(s);
 $.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{if(S.ai===s.i)return;S.ai=s.i;S.ak=+b.dataset.k;
 $.querySelectorAll("button[data-k]").forEach((x,j)=>{x.disabled=true;if(j===S.ak)x.classList.add("sel")});
 S.host?answer("host",S.ak):send({t:"ans",k:S.ak,at:Date.now()+(S.off||0)});upd(S.st)});
 if(S.tv)$.querySelectorAll("button[data-k]").forEach(b=>{b.disabled=true;b.style.opacity=1});
+if(it){tl.textContent="...";bar.style.width="100%";bar.style.background="#22c55e";$.querySelectorAll("button[data-k]").forEach(b=>{b.disabled=true;b.style.opacity=1});return}
+if(!S.host&&q.m&&snd())play(q.m);
 S.tm=setInterval(()=>{const l=(dl-Date.now())/1000;const fr=Math.max(0,l/q.T);bar.style.width=fr*100+"%";bar.parentNode.setAttribute("aria-valuenow",Math.round(fr*100));bar.style.background=fr>.5?"#22c55e":fr>.25?"#f59e0b":"#ef4444";tl.textContent=Math.ceil(Math.max(0,l))+" s";if(l<=0){clearInterval(S.tm);$.querySelectorAll("button[data-k]").forEach(x=>x.disabled=true)}},100);
-clearTimeout(S.mt);S.mt=0;if(q.m&&snd()){pl.onclick=()=>play(q.m);S.mt=setTimeout(()=>{S.mt=0;play(q.m)},1500)}
-if(S.host&&S.tts)speak(q.m?q.t:q.t+". "+q.o.map((o,k)=>"Risposta "+"ABCD"[k]+": "+o).join(". "))}
+if(q.m&&snd()){const b=document.getElementById("pl");if(b)b.onclick=()=>play(q.m)}}
 function score(s){
 const q=s.q,m=s.pl.find(p=>p.id===me())||{},l=s.pl.filter(p=>!p.gone),last=s.i+1>=s.n,ct=s.pl.reduce((a,p)=>(p.k>=0&&a[p.k]++,a),[0,0,0,0]);
 if(!S.host&&!S.tv&&S.sk!==s.i){S.sk=s.i;send({t:"seen"})}
