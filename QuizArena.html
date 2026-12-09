@@ -661,7 +661,7 @@ const cname=s=>String(s||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,16)
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const me=()=>S.host?"host":S.me;
 const snd=()=>S.host||S.sg;
-const VER=19;
+const VER=20;
 function vchk(s){const e=document.getElementById("ver"),bad=!!(s&&s.ph&&(s.ver!==VER||s.pl.some(p=>p.ver!==VER)));
 e.textContent="Versione "+VER+" - collegamento: "+(FB?"Firebase":"PeerJS")+(bad?" - ATTENZIONE: nella partita ci sono dispositivi con una versione diversa dell'app. Ricarica la pagina (Ctrl+Maiusc+R) su tutti i dispositivi.":"");e.style.color=bad?"#ffe066":""}
 const link=()=>location.origin+location.pathname+"#"+S.code;
@@ -672,11 +672,14 @@ const av=n=>`<i class=av style="background:hsl(${[...n].reduce((a,c)=>a+c.charCo
 function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const d=document.createElement("div");d.id="cf";const cl=["#ff4d6d","#ffd23f","#3bceac","#4cc9f0","#b388ff","#ff9f1c"];
 for(let i=0;i<90;i++){const e=document.createElement("i");e.style.cssText=`left:${Math.random()*100}%;background:${cl[i%6]};animation-duration:${2.4+Math.random()*2.2}s;animation-delay:${Math.random()*1.2}s`;d.appendChild(e)}document.body.appendChild(d);setTimeout(()=>d.remove(),6500)}
 const row=(p,j,g)=>{const k=p.pos==null?j:p.pos,md=p.s>0&&k<3;return`<div class="row r${md?k+1:0}${p.id===me()?" me":""}"><span>${md?["🥇","🥈","🥉"][k]:(k+1)+"."}${av(p.n)}${esc(p.n)}${p.id===me()?" (tu)":""}${p.gone?" (uscito)":""}</span><span>${g&&p.g?`+${p.g} `:""}<b>${p.s}</b></span></div>`};
+const vscore=v=>{const n=(v.name||"")+" "+(v.voiceURI||"");let s=0;if(/natural|neural|online/i.test(n))s+=100;if(/premium|enhanced|migliorata|potenziata/i.test(n))s+=80;if(/google/i.test(n))s+=40;if(/siri/i.test(n))s+=60;if(/elsa|isabella|diego|alice|luca|federica|paola|emma/i.test(n))s+=10;if(v.localService===false)s+=15;if(/compact|espeak|eloquence/i.test(n))s-=50;if(/^it[-_]IT$/i.test(v.lang))s+=5;return s};
+const itv=()=>"speechSynthesis"in window?speechSynthesis.getVoices().filter(x=>/^it/i.test(x.lang)).sort((a,b)=>vscore(b)-vscore(a)):[];
+function pickVoice(){const l=itv(),n=S.vn||"";return l.find(x=>x.name===n)||l[0]||null}
 function stopAudio(){S.itk=(S.itk||0)+1;clearTimeout(S.pt);clearTimeout(S.mt);S.mt=0;S.pend=null;S.sy=false;try{A.pause()}catch(e){}if("speechSynthesis"in window)try{speechSynthesis.cancel()}catch(e){}}
 function speakP(t,st){return new Promise(res=>{let started=0,fin=0,f1,f2;const done=()=>{if(fin)return;fin=1;clearTimeout(f1);clearTimeout(f2);S.sy=false;res()},go=()=>{if(!started){started=1;st&&st()}};
 if(!("speechSynthesis"in window)){go();return done()}
 try{speechSynthesis.cancel()}catch(e){}
-setTimeout(()=>{if(fin)return;const u=new SpeechSynthesisUtterance(t);S.su=u;u.lang="it-IT";const v=speechSynthesis.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;
+setTimeout(()=>{if(fin)return;const u=new SpeechSynthesisUtterance(t);S.su=u;u.lang="it-IT";const v=pickVoice();if(v)u.voice=v;u.rate=.96;u.pitch=1;
 u.onstart=()=>{S.sy=true;go();f2=setTimeout(()=>{try{speechSynthesis.cancel()}catch(e){}done()},30000)};u.onend=u.onerror=()=>{go();done()};
 f1=setTimeout(()=>{if(!started){try{speechSynthesis.cancel()}catch(e){}go();done()}},3500);
 try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){go();done()}},200)})}
@@ -863,6 +866,7 @@ function setup(group){
 $.innerHTML=`<div class=card><h2>${group?"Nuova partita di gruppo":"Partita singola"}</h2><label>Argomenti</label><div class=cats>${C.map((c,i)=>`<label><input type=checkbox data-i=${i} checked><span>${ic(c)} ${c}</span></label>`).join("")}</div>
 <label for=nq>Numero di domande</label><select id=nq>${N.map((n,i)=>`<option value=${i} ${i==1?"selected":""}>${n}</option>`).join("")}</select>
 <label for=dfq>Difficoltà</label><select id=dfq>${["Mista","Facile","Media","Difficile"].map((x,i)=>`<option value=${i}>${x}</option>`).join("")}</select>
+<label for=vcq>Voce di lettura</label><select id=vcq></select><button class=sm id=vct type=button>Prova la voce</button>
 <label for=tmq>Tempo per domanda</label><select id=tmq>${[10,15,20,30].map(x=>`<option value=${x} ${x==20?"selected":""}>${x} secondi</option>`).join("")}</select>
 <label style="font-weight:500"><input type=checkbox id=auc style="width:auto"> Passa alla domanda successiva dopo qualche secondo</label>
 <label style="font-weight:500"><input type=checkbox id=tt checked style="width:auto"> Leggi le domande ad alta voce</label>
@@ -870,7 +874,10 @@ ${group?`<label style="font-weight:500"><input type=checkbox id=sgc style="width
 <p class=mut>L'ascolto musicale usa le anteprime di Apple Music e richiede internet.</p><div id=er class=mut></div>
 <button class=p id=go>${group?"Crea la partita":"Inizia"}</button><button class=sm id=bk>Indietro</button></div>`;
 bk.onclick=home;
-go.onclick=()=>{let m=0;document.querySelectorAll(".cats input").forEach(x=>{if(x.checked)m|=1<<x.dataset.i});
+const fv=()=>{const l=itv(),c=S.vn||localStorage.getItem("qa_voice")||"";vcq.innerHTML=`<option value="">Automatica (la migliore disponibile)</option>`+l.map(v=>`<option value="${esc(v.name)}"${v.name===c?" selected":""}>${esc(v.name)}</option>`).join("");if(!l.length)vcq.innerHTML=`<option value="">Nessuna voce italiana trovata</option>`};
+fv();if("speechSynthesis"in window)speechSynthesis.onvoiceschanged=fv;
+vct.onclick=()=>{S.vn=vcq.value;try{speechSynthesis.cancel()}catch(e){}speakP("Ciao! Quale animale vive nel deserto e ha una o due gobbe? Risposta A: cammello.")};
+go.onclick=()=>{let m=0;S.vn=vcq.value;try{localStorage.setItem("qa_voice",S.vn)}catch(e){};document.querySelectorAll(".cats input").forEach(x=>{if(x.checked)m|=1<<x.dataset.i});
 if(!m){er.textContent="Scegli almeno un argomento.";return}
 const ci=+nq.value,sg=group&&sgc.checked,tm=+tmq.value,au=auc.checked,df=+dfq.value;S.tts=tt.checked;warm();$.innerHTML=`<div class=card><h2>Creo la partita...</h2></div>`;openHost(!group,{mask:m,ci,sg,tm,au,df})}}
 function home(){reset();hd();const p=location.hash.slice(1).toUpperCase().slice(0,5);
