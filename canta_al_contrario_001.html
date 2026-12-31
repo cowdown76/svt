@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canta al contrario</title>
+<style>
+  :root {
+    --bg: #14181f;
+    --panel: #1b212c;
+    --border: #2e3744;
+    --text: #eef1f5;
+    --text-muted: #9aa5b3;
+    --accent: #e8a33d;
+    --rec: #e5534b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem 3rem;
+  }
+  .header { width: 100%; max-width: 480px; text-align: center; margin-bottom: 1.5rem; }
+  .header h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.3rem; letter-spacing: -0.01em; }
+  .header p { font-size: 0.9rem; color: var(--text-muted); margin: 0; }
+  .card {
+    width: 100%; max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    display: flex; flex-direction: column; gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .step-label { font-size: 0.75rem; color: var(--accent); font-weight: 600; margin: 0; }
+  .step-title { font-size: 1.1rem; font-weight: 600; margin: 0.1rem 0 0; }
+  .step-body { font-size: 0.9rem; line-height: 1.5; color: #c4cbd4; margin: 0; }
+  ul.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.88rem; color: #c4cbd4; }
+  ul.list li { display: flex; gap: 0.6rem; align-items: flex-start; }
+  .list-num {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    background: #20283366; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; color: var(--accent); font-weight: 700;
+  }
+  button { font-family: inherit; }
+  .btn-primary {
+    border: none; border-radius: 10px; padding: 0.85rem 1.2rem;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    color: #14181f; background: var(--accent); width: 100%;
+  }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .record-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+  .btn-record {
+    display: flex; align-items: center; gap: 0.6rem;
+    border: none; border-radius: 999px; padding: 0.85rem 1.6rem;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    color: #14181f; background: var(--accent);
+  }
+  .btn-record.recording { background: var(--rec); color: #fff; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .timer { font-variant-numeric: tabular-nums; font-size: 0.9rem; color: var(--text-muted); }
+  .processing { font-size: 0.9rem; color: var(--text-muted); }
+  .error-box {
+    background: #2a1b1b; border: 1px solid #5a2e2a; color: #f3b7b1;
+    border-radius: 10px; padding: 0.8rem 1rem; font-size: 0.85rem;
+  }
+  .player-wrap {
+    display: flex; flex-direction: column; gap: 0.4rem;
+    background: #14181f; border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.75rem 0.9rem;
+  }
+  .player-label { font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+  .player-label.accent { color: var(--accent); }
+  audio { width: 100%; height: 32px; }
+  .field label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem; display: block; }
+  .field input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 0.65rem 0.8rem; font-size: 0.9rem;
+  }
+  details summary { cursor: pointer; color: var(--text-muted); font-size: 0.85rem; }
+  .history-heading { width: 100%; max-width: 480px; font-size: 1rem; font-weight: 600; margin: 0.5rem 0 0.75rem; color: var(--text-muted); }
+  .round-card {
+    width: 100%; max-width: 480px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem;
+  }
+  .round-heading { font-size: 0.95rem; font-weight: 700; margin: 0; }
+  .round-titles { font-size: 0.85rem; color: #c4cbd4; margin: 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Canta al contrario</h1>
+    <p>Registra, capovolgi, imita, riascolta: alla fine indovina la canzone.</p>
+  </div>
+
+  <!-- INTRO -->
+  <div class="card" id="phase-intro">
+    <p class="step-title">Come funziona</p>
+    <ul class="list">
+      <li><span class="list-num">1</span><span>Qualcuno canta un pezzo di una canzone al microfono.</span></li>
+      <li><span class="list-num">2</span><span>L'app la riproduce al contrario, capovolta nel suono.</span></li>
+      <li><span class="list-num">3</span><span>Un altro giocatore ascolta la versione capovolta e canta imitando quello che sente.</span></li>
+      <li><span class="list-num">4</span><span>L'app capovolge di nuovo questa imitazione: il gruppo ascolta il risultato e prova a indovinare la canzone originale.</span></li>
+    </ul>
+    <button class="btn-primary" id="btn-start-round">Inizia un nuovo round</button>
+  </div>
+
+  <!-- FASE 1: registra originale -->
+  <div class="card hidden" id="phase-record-original">
+    <p class="step-label">Fase 1 di 4</p>
+    <p class="step-title">Canta un pezzo di una canzone</p>
+    <p class="step-body">Avvicina il microfono e canta un breve estratto (massimo 20 secondi). Non serve dire il titolo ad alta voce: lo scriverai dopo.</p>
+    <div id="error-original"></div>
+    <div class="record-wrap" id="recorder-original"></div>
+  </div>
+
+  <!-- FASE 2: ascolta capovolto -->
+  <div class="card hidden" id="phase-listen-reversed">
+    <p class="step-label">Fase 2 di 4</p>
+    <p class="step-title">Ascolta la versione capovolta</p>
+    <p class="step-body">Questo è il tuo canto suonato al contrario. Passa il telefono al prossimo giocatore: dovrà ascoltarlo e provare a imitarlo cantando.</p>
+    <div id="player-reversed-original"></div>
+    <button class="btn-primary" id="btn-to-imitation">Passa al giocatore successivo</button>
+  </div>
+
+  <!-- FASE 3: registra imitazione -->
+  <div class="card hidden" id="phase-record-imitation">
+    <p class="step-label">Fase 3 di 4</p>
+    <p class="step-title">Imita ciò che hai sentito</p>
+    <p class="step-body">Riascolta pure il capovolto qui sotto, poi registra te stesso mentre provi a riprodurre con la voce gli stessi suoni.</p>
+    <div id="player-reversed-to-imitate"></div>
+    <div id="error-imitation"></div>
+    <div class="record-wrap" id="recorder-imitation"></div>
+  </div>
+
+  <!-- FASE 4: reveal -->
+  <div class="card hidden" id="phase-reveal">
+    <p class="step-label">Fase 4 di 4</p>
+    <p class="step-title">Risultato finale e indovina la canzone</p>
+    <p class="step-body">Questa è l'imitazione capovolta di nuovo, quindi "dritta". Ascoltatela insieme e provate a indovinare la canzone originale.</p>
+    <div id="player-revealed"></div>
+    <div class="field">
+      <label for="input-guessed">Canzone indovinata dal gruppo</label>
+      <input id="input-guessed" placeholder="Es. Nel blu dipinto di blu">
+    </div>
+    <div class="field">
+      <label for="input-real">Titolo reale della canzone</label>
+      <input id="input-real" placeholder="Es. Volare — Domenico Modugno">
+    </div>
+    <details>
+      <summary>Riascolta le registrazioni originali</summary>
+      <div style="display:flex; flex-direction:column; gap:0.6rem; margin-top:0.6rem;" id="player-original-and-imitation"></div>
+    </details>
+    <button class="btn-primary" id="btn-finish-round">Salva round e torna al menu</button>
+  </div>
+
+  <!-- CRONOLOGIA -->
+  <div id="history-root"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---------- Stato ----------
+  var state = {
+    phase: 'intro',
+    rounds: [],
+    nextId: 1,
+    originalClip: null,
+    reversedOriginal: null,
+    imitationClip: null,
+    revealedImitation: null,
+  };
+
+  var MAX_DURATION_SEC = 20;
+
+  // ---------- Utilità audio ----------
+  function pickSupportedMimeType() {
+    var candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < candidates.length; i++) {
+      if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) {
+        return candidates[i];
+      }
+    }
+    return undefined;
+  }
+
+  function getAudioContext() {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    return new Ctor();
+  }
+
+  function decodeBlob(ctx, blob) {
+    return blob.arrayBuffer().then(function(ab) {
+      return ctx.decodeAudioData(ab.slice(0));
+    });
+  }
+
+  function reverseAudioBuffer(ctx, buffer) {
+    var reversed = ctx.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+    for (var ch = 0; ch < buffer.numberOfChannels; ch++) {
+      var src = buffer.getChannelData(ch);
+      var dst = reversed.getChannelData(ch);
+      var len = src.length;
+      for (var i = 0; i < len; i++) {
+        dst[i] = src[len - 1 - i];
+      }
+    }
+    return reversed;
+  }
+
+  function audioBufferToWavBlob(buffer) {
+    var numChannels = buffer.numberOfChannels;
+    var sampleRate = buffer.sampleRate;
+    var numFrames = buffer.length;
+    var bytesPerSample = 2;
+    var blockAlign = numChannels * bytesPerSample;
+    var dataSize = numFrames * blockAlign;
+    var bufferSize = 44 + dataSize;
+    var arrayBuffer = new ArrayBuffer(bufferSize);
+    var view = new DataView(arrayBuffer);
+
+    function writeString(offset, str) {
+      for (var i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    }
+
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * blockAlign, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bytesPerSample * 8, true);
+    writeString(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    var channelData = [];
+    for (var c = 0; c < numChannels; c++) channelData.push(buffer.getChannelData(c));
+
+    var offset = 44;
+    for (var fIdx = 0; fIdx < numFrames; fIdx++) {
+      for (var cIdx = 0; cIdx < numChannels; cIdx++) {
+        var sample = channelData[cIdx][fIdx];
+        sample = Math.max(-1, Math.min(1, sample));
+        var intSample = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+        view.setInt16(offset, intSample, true);
+        offset += 2;
+      }
+    }
+    return new Blob([arrayBuffer], { type: 'audio/wav' });
+  }
+
+  function reverseRecording(blob) {
+    var ctx = getAudioContext();
+    return decodeBlob(ctx, blob).then(function(decoded) {
+      var reversed = reverseAudioBuffer(ctx, decoded);
+      var wavBlob = audioBufferToWavBlob(reversed);
+      var url = URL.createObjectURL(wavBlob);
+      var clip = { url: url, durationSec: Math.round(reversed.duration) };
+      ctx.close();
+      return clip;
+    }).catch(function(err) { ctx.close(); throw err; });
+  }
+
+  function clipFromRecording(blob) {
+    var ctx = getAudioContext();
+    return decodeBlob(ctx, blob).then(function(decoded) {
+      var url = URL.createObjectURL(blob);
+      var clip = { url: url, durationSec: Math.round(decoded.duration) };
+      ctx.close();
+      return clip;
+    }).catch(function(err) { ctx.close(); throw err; });
+  }
+
+  // ---------- Recorder riutilizzabile ----------
+  function createRecorder(containerEl, label, onDone, errorContainerEl) {
+    var mediaRecorder = null;
+    var chunks = [];
+    var stream = null;
+    var timerInterval = null;
+    var elapsed = 0;
+    var status = 'idle'; // idle | recording | processing | denied | error
+
+    function render() {
+      containerEl.innerHTML = '';
+      if (status === 'processing') {
+        var p = document.createElement('span');
+        p.className = 'processing';
+        p.textContent = 'Elaborazione audio in corso…';
+        containerEl.appendChild(p);
+        return;
+      }
+      if (status === 'recording') {
+        var btn = document.createElement('button');
+        btn.className = 'btn-record recording';
+        btn.innerHTML = '<span class="dot"></span> Ferma registrazione';
+        btn.onclick = stopRecording;
+        var timer = document.createElement('span');
+        timer.className = 'timer';
+        timer.textContent = elapsed + 's';
+        containerEl.appendChild(btn);
+        containerEl.appendChild(timer);
+        return;
+      }
+      var startBtn = document.createElement('button');
+      startBtn.className = 'btn-record';
+      startBtn.innerHTML = '<span class="dot"></span> ' + label;
+      startBtn.onclick = startRecording;
+      containerEl.appendChild(startBtn);
+    }
+
+    function showError(message) {
+      if (!errorContainerEl) return;
+      errorContainerEl.innerHTML = '';
+      if (!message) return;
+      var box = document.createElement('div');
+      box.className = 'error-box';
+      box.textContent = message;
+      errorContainerEl.appendChild(box);
+    }
+
+    function clearTimer() {
+      if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function stopStream() {
+      if (stream) { stream.getTracks().forEach(function(t) { t.stop(); }); stream = null; }
+    }
+
+    function startRecording() {
+      showError(null);
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s) {
+        stream = s;
+        chunks = [];
+        var mimeType = pickSupportedMimeType();
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) : new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = function(e) {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = function() {
+          var blob = chunks.length ? new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' }) : null;
+          stopStream();
+          status = 'idle';
+          elapsed = 0;
+          render();
+          onDone(blob);
+        };
+
+        mediaRecorder.start();
+        status = 'recording';
+        elapsed = 0;
+        render();
+
+        timerInterval = setInterval(function() {
+          elapsed += 1;
+          if (elapsed >= MAX_DURATION_SEC) {
+            clearTimer();
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+              status = 'processing';
+              render();
+              mediaRecorder.stop();
+            }
+          } else {
+            render();
+          }
+        }, 1000);
+      }).catch(function(err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+          status = 'denied';
+          showError('Permesso di accesso al microfono negato.');
+        } else {
+          status = 'error';
+          showError('Impossibile accedere al microfono su questo dispositivo.');
+        }
+        render();
+      });
+    }
+
+    function stopRecording() {
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+      clearTimer();
+      status = 'processing';
+      render();
+      mediaRecorder.stop();
+    }
+
+    render();
+  }
+
+  // ---------- Player riutilizzabile ----------
+  function renderPlayer(containerEl, clip, label, accent) {
+    var wrap = document.createElement('div');
+    wrap.className = 'player-wrap';
+    var labelRow = document.createElement('div');
+    labelRow.className = 'player-label' + (accent ? ' accent' : '');
+    var labelSpan = document.createElement('span');
+    labelSpan.textContent = label;
+    var durSpan = document.createElement('span');
+    durSpan.textContent = clip.durationSec + 's';
+    labelRow.appendChild(labelSpan);
+    labelRow.appendChild(durSpan);
+    var audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = clip.url;
+    wrap.appendChild(labelRow);
+    wrap.appendChild(audio);
+    containerEl.appendChild(wrap);
+  }
+
+  // ---------- Navigazione fasi ----------
+  var phaseIds = ['phase-intro', 'phase-record-original', 'phase-listen-reversed', 'phase-record-imitation', 'phase-reveal'];
+  function showPhase(phaseElId) {
+    phaseIds.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (id === phaseElId) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    });
+  }
+
+  function resetRoundState() {
+    state.originalClip = null;
+    state.reversedOriginal = null;
+    state.imitationClip = null;
+    state.revealedImitation = null;
+    document.getElementById('input-guessed').value = '';
+    document.getElementById('input-real').value = '';
+    document.getElementById('error-original').innerHTML = '';
+    document.getElementById('error-imitation').innerHTML = '';
+  }
+
+  function startNewRound() {
+    resetRoundState();
+    showPhase('phase-record-original');
+    setupOriginalRecorder();
+  }
+
+  function setupOriginalRecorder() {
+    var container = document.getElementById('recorder-original');
+    var errorContainer = document.getElementById('error-original');
+    createRecorder(container, 'Inizia a registrare', function(blob) {
+      if (!blob) {
+        errorContainer.innerHTML = '<div class="error-box">Registrazione troppo corta o non riuscita. Riprova.</div>';
+        setupOriginalRecorder();
+        return;
+      }
+      container.innerHTML = '<span class="processing">Elaborazione audio in corso…</span>';
+      Promise.all([clipFromRecording(blob), reverseRecording(blob)]).then(function(results) {
+        state.originalClip = results[0];
+        state.reversedOriginal = results[1];
+        var playerDiv = document.getElementById('player-reversed-original');
+        playerDiv.innerHTML = '';
+        renderPlayer(playerDiv, state.reversedOriginal, 'Audio capovolto', true);
+        showPhase('phase-listen-reversed');
+      }).catch(function() {
+        errorContainer.innerHTML = '<div class="error-box">Impossibile elaborare l\'audio registrato. Riprova.</div>';
+        setupOriginalRecorder();
+      });
+    }, errorContainer);
+  }
+
+  function goToImitation() {
+    var playerDiv = document.getElementById('player-reversed-to-imitate');
+    playerDiv.innerHTML = '';
+    renderPlayer(playerDiv, state.reversedOriginal, 'Audio capovolto da imitare', false);
+    showPhase('phase-record-imitation');
+    setupImitationRecorder();
+  }
+
+  function setupImitationRecorder() {
+    var container = document.getElementById('recorder-imitation');
+    var errorContainer = document.getElementById('error-imitation');
+    createRecorder(container, 'Registra la tua imitazione', function(blob) {
+      if (!blob) {
+        errorContainer.innerHTML = '<div class="error-box">Registrazione troppo corta o non riuscita. Riprova.</div>';
+        setupImitationRecorder();
+        return;
+      }
+      container.innerHTML = '<span class="processing">Elaborazione audio in corso…</span>';
+      Promise.all([clipFromRecording(blob), reverseRecording(blob)]).then(function(results) {
+        state.imitationClip = results[0];
+        state.revealedImitation = results[1];
+        var revealedDiv = document.getElementById('player-revealed');
+        revealedDiv.innerHTML = '';
+        renderPlayer(revealedDiv, state.revealedImitation, 'Risultato finale (raddrizzato)', true);
+        var bothDiv = document.getElementById('player-original-and-imitation');
+        bothDiv.innerHTML = '';
+        renderPlayer(bothDiv, state.originalClip, 'Canto originale', false);
+        renderPlayer(bothDiv, state.imitationClip, 'Imitazione (capovolta, come sentita)', false);
+        showPhase('phase-reveal');
+      }).catch(function() {
+        errorContainer.innerHTML = '<div class="error-box">Impossibile elaborare l\'audio registrato. Riprova.</div>';
+        setupImitationRecorder();
+      });
+    }, errorContainer);
+  }
+
+  function finishRound() {
+    if (!state.originalClip || !state.reversedOriginal || !state.imitationClip || !state.revealedImitation) return;
+    var guessedTitle = document.getElementById('input-guessed').value.trim();
+    var realTitle = document.getElementById('input-real').value.trim();
+    var result = {
+      id: state.nextId,
+      original: state.originalClip,
+      reversedOriginal: state.reversedOriginal,
+      imitation: state.imitationClip,
+      revealedImitation: state.revealedImitation,
+      guessedTitle: guessedTitle,
+      realTitle: realTitle,
+    };
+    state.rounds.unshift(result);
+    state.nextId += 1;
+    renderHistory();
+    resetRoundState();
+    showPhase('phase-intro');
+  }
+
+  function renderHistory() {
+    var root = document.getElementById('history-root');
+    root.innerHTML = '';
+    if (state.rounds.length === 0) return;
+
+    var heading = document.createElement('h2');
+    heading.className = 'history-heading';
+    heading.textContent = 'Cronologia round (' + state.rounds.length + ')';
+    root.appendChild(heading);
+
+    state.rounds.forEach(function(round, index) {
+      var card = document.createElement('div');
+      card.className = 'round-card';
+
+      var roundHeading = document.createElement('p');
+      roundHeading.className = 'round-heading';
+      roundHeading.textContent = 'Round ' + (state.rounds.length - index);
+      card.appendChild(roundHeading);
+
+      var guessedCorrectly = round.guessedTitle.length > 0 && round.realTitle.length > 0 &&
+        round.guessedTitle.toLowerCase() === round.realTitle.toLowerCase();
+
+      var titles = document.createElement('p');
+      titles.className = 'round-titles';
+      var titlesHtml = 'Titolo reale: ' + (round.realTitle || 'non indicato') + '<br>' +
+        'Indovinato: ' + (round.guessedTitle || 'non indicato');
+      if (round.guessedTitle && round.realTitle) {
+        titlesHtml += ' — ' + (guessedCorrectly ? 'corretto ✓' : 'sbagliato');
+      }
+      titles.innerHTML = titlesHtml;
+      card.appendChild(titles);
+
+      renderPlayer(card, round.original, '1. Canto originale', false);
+      renderPlayer(card, round.reversedOriginal, '2. Capovolto', true);
+      renderPlayer(card, round.imitation, '3. Imitazione (come sentita)', false);
+      renderPlayer(card, round.revealedImitation, '4. Risultato finale', true);
+
+      root.appendChild(card);
+    });
+  }
+
+  // ---------- Collegamento eventi ----------
+  document.getElementById('btn-start-round').addEventListener('click', startNewRound);
+  document.getElementById('btn-to-imitation').addEventListener('click', goToImitation);
+  document.getElementById('btn-finish-round').addEventListener('click', finishRound);
+
+  showPhase('phase-intro');
+})();
+</script>
+</body>
+</html>
